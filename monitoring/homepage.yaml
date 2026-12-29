@@ -1,0 +1,785 @@
+# Homepage 2.11.0 / Portainer CE, Docker Standalone. Vain kotipalvelimen Tailscale-osoite.
+# Smartbox on valinnainen. Portainerin Environment variables -kohtaan voi lisätä seuraavat muuttujat.
+# SMARTBOX_URL = mittarikontista saavutettavan FastAPI-lukupisteen koko osoite.
+# SMARTBOX_RH_LIMIT = oma kosteusraja prosentteina, esim. 30. Tyhjä arvo poistaa rajavaroituksen.
+# GET palauttaa esim. {"humidity":23.1,"temperature":22.4,"timestamp":"2026-12-29T05:10:00+02:00"}
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.11.0
+    restart: unless-stopped
+    ports:
+    - 100.78.83.5:3000:3000
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: 100.78.83.5:3000,homeserver:3000
+      HOMEPAGE_VAR_TS: 100.78.83.5
+      TZ: Europe/Helsinki
+      HOSTNAME: 0.0.0.0
+      HOMEPAGE_CONFIG_DIR: /tmp/koti
+      NEXT_TELEMETRY_DISABLED: '1'
+    security_opt:
+    - no-new-privileges:true
+    depends_on:
+    - mittari
+    logging: &id001
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: '2'
+    user: 1000:1000
+    tmpfs:
+    - /tmp:mode=1777,size=24m
+    - /app/public/icons:mode=1777,size=4m
+    cap_drop:
+    - ALL
+    entrypoint:
+    - node
+    - --input-type=commonjs
+    - -e
+    command:
+    - |-
+      const fs=require('node:fs');
+      fs.mkdirSync('/tmp/koti/logs',{recursive:true});
+      fs.writeFileSync("/tmp/koti/bookmarks.yaml",`[]
+      `);
+      fs.writeFileSync("/tmp/koti/custom.css",`:root{--surface:#152231;--line:#273544;--muted:#a2b3c5;--paper:#f0f5f9;--mint:#78deb8;--orange:#ffbd86;--radius:18px}
+      #page_wrapper,#inner_wrapper,#background,html,body{background:#0b141f;color:var(--paper)}
+      #inner_wrapper{background:radial-gradient(ellipse at 50% 4%,#172334 0,transparent 65%),#0b141f}
+      #inner_wrapper>.container{height:auto;max-width:1136px;padding:clamp(20px,4.2vh,52px) 28px 42px;display:block}
+      #information-widgets{position:relative;margin:0;padding:0;display:flex;align-items:center;border:1px solid #2c3949;border-radius:22px;overflow:hidden;height:190px;background:#121e2e url('/icons/ilta.svg') 65% 58%/cover no-repeat}
+      #widgets-wrap{display:block;width:auto;margin:0 36px}
+      #information-widgets-right{margin:0;justify-content:start}
+      #information-widgets .widget-container{padding:0;margin:0;display:block}
+      #information-widgets .information-widget-greeting:before{content:'HOMESERVER';display:flex;align-items:center;padding-left:28px;background:url('/icons/koti.svg') left center / 20px no-repeat;color:#ffc591;letter-spacing:.18em;font-size:11px;font-weight:800;line-height:24px;margin-bottom:8px}
+      #information-widgets .information-widget-greeting span{color:white;display:block;font-size:clamp(34px,4vw,47px);font-weight:750;line-height:1.12;letter-spacing:-.043em}
+      #information-widgets .information-widget-datetime span{color:#c6d6e5;display:block;margin:10px 0 0;font-size:15px;line-height:22px;font-weight:500;letter-spacing:.01em}
+      #information-widgets .information-widget-datetime span::first-letter{text-transform:uppercase}
+      .koti-refresh{position:absolute;top:17px;right:17px;width:42px;height:42px;line-height:1;border:1px solid #fff4;background:#111b2c9e;border-radius:50%;font:24px system-ui;cursor:pointer;color:#fff;transition:background .15s}
+      .koti-refresh:hover{background:#101928}
+      .koti-refresh:focus-visible,.service-card:focus-within{outline:2px solid var(--orange);outline-offset:-3px}
+      #layout-groups{margin:0;display:flex;flex-flow:column;align-items:stretch}
+      #layout-groups .services-group{padding:0;margin:27px 0 0;flex:auto;width:100%;min-width:0}
+      #layout-groups .services-group:first-child{margin-top:16px}
+      #layout-groups .service-group-name{margin:0 0 13px;font-weight:700;letter-spacing:-.02em;color:#e3edf8;font-size:19px;line-height:1.35}
+      #layout-groups .services-list{gap:16px;margin:0}
+      #layout-groups .services-list:has(#adguard){grid-template-columns:repeat(2,minmax(0,1fr))}
+      #layout-groups .services-list:has(#tailscale){grid-template-columns:repeat(3,minmax(0,1fr))}
+      .service .service-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin:0;height:100%;box-shadow:none;padding:21px 22px;transition:border-color .15s,background .15s;isolation:isolate}
+      .service .service-card:has(a):hover{background:#1b2b3d;border-color:#53677b}
+      .service-title{position:static;align-items:center}
+      .service-icon{width:44px;height:44px;background:#293b4a;border-radius:13px;margin-right:14px;flex-shrink:0}
+      .service-icon img{width:26px;height:26px}
+      #portainer .service-icon{background:#213b59}
+      #adguard .service-icon{background:#193e3b}
+      #tailscale .service-icon{background:#302e4d}
+      #dna .service-icon{background:#423332}
+      #zte .service-icon{background:#1f394a}
+      .service .service-name{padding:0;font-size:17px;font-weight:700;letter-spacing:-.025em;line-height:1.4;color:var(--paper)}
+      .service .service-description{font-size:13px;color:var(--muted);font-weight:500;margin-top:3px;letter-spacing:0;line-height:1.4}
+      .service a.service-title-text:after{content:'';position:absolute;inset:0;z-index:3;cursor:pointer}
+      .service a.service-title-text:before{content:'';position:absolute;right:20px;top:50%;transform:translateY(-50%);width:18px;height:18px;background:url('/icons/arrow.svg') center/contain;opacity:.8}
+      .service:has(.service-container) a.service-title-text:before{top:43px}
+      .service .service-block{margin:0;background:transparent;text-align:left;align-items:flex-start;justify-content:flex-start;padding:0}
+      .service .service-block-label{text-transform:none;color:var(--muted);font-weight:550;letter-spacing:0;font-size:13px;line-height:1.4;order:-1}
+      .service .service-block-value{font-size:21px;color:var(--paper);font-weight:650;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.26;margin-top:5px}
+      .service [data-readout]{font-size:0!important;letter-spacing:0}
+      .service [data-readout]:after{content:attr(data-readout);font-size:20px;line-height:1.3;letter-spacing:-.02em}
+      .service .service-block-label[data-readout]:after{font-size:13px;letter-spacing:0}
+      #hoststats .service-title{display:none}
+      #hoststats .service-card{padding:0;border:0;background:none}
+      #hoststats .service-container{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+      #hoststats .service-block{position:relative;padding:19px 21px 24px;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);overflow:hidden}
+      #hoststats .service-block-label{font-size:14px;display:flex;align-items:center;gap:9px}
+      #hoststats .service-block-label:before{content:'';width:19px;height:19px;background:var(--ico) center/contain no-repeat}
+      #hoststats .service-block:nth-child(1){--ico:url('/icons/cpu.svg');--hue:#80c6f7}
+      #hoststats .service-block:nth-child(2){--ico:url('/icons/mem.svg');--hue:#82dfc4}
+      #hoststats .service-block:nth-child(3){--ico:url('/icons/disk.svg');--hue:#b5abfd}
+      #hoststats .service-block:nth-child(4){--ico:url('/icons/clock.svg')}
+      #hoststats .service-block.high{--hue:#ffa77c}
+      #hoststats .service-block-value{margin-top:10px}
+      #hoststats .service-block-value[data-readout]:after{font-size:29px;font-weight:700;letter-spacing:-.035em}
+      #hoststats .service-block:after{content:attr(data-detail);color:var(--muted);font-size:12px;margin-top:4px;line-height:1.45}
+      #hoststats .service-block:not(:last-child):before{content:'';position:absolute;bottom:10px;left:21px;right:21px;height:4px;border-radius:8px;background:linear-gradient(to right,var(--hue) var(--level,0%),#304153 var(--level,0%))}
+      #hoststats .service-block:last-child:before{content:'';bottom:10px;left:21px;position:absolute;background:var(--mint);height:4px;width:14px;border-radius:6px}
+      :is(#adguard,#portainer) .service-title{padding-right:147px}
+      :is(#adguard,#portainer) .service-container{position:static;border-top:1px solid #2b3b4b;margin-top:18px;padding-top:16px;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:12px}
+      :is(#adguard,#portainer) .service-block:first-child{position:absolute;top:29px;right:51px;display:flex;flex-direction:row;align-items:center;padding:5px 9px;border-radius:18px;gap:6px;background:#28394c;color:#c7d2df}
+      :is(#adguard,#portainer) .service-block:first-child .service-block-label{display:none}
+      :is(#adguard,#portainer) .service-block:first-child .service-block-value{font-size:12px;color:inherit;margin:0;line-height:1.45;letter-spacing:0}
+      :is(#adguard,#portainer) .service-block:first-child:before{content:'';width:6px;height:6px;background:currentColor;border-radius:50%}
+      :is(#adguard,#portainer) .service-block.ok{background:#163b35;color:#88e9c2}
+      :is(#adguard,#portainer) .service-block.warn{background:#4b322d;color:#ffbe97}
+      .service .alert-value .service-block-value{color:#ffbe97}
+      .service.not-ready .service-card:after,#layout-groups.is-stale:before{content:"Mittaus ei vastaa";display:block;margin-top:12px;padding:8px 12px;color:#fec69c;background:#422f29;border-radius:10px;font-size:14px}
+      #layout-groups.is-stale:before{content:"Mittauksia ei ole päivitetty yli minuuttiin. Päivitä näkymä."}
+      #layout-groups.is-stale .service-container{opacity:.55}
+      #layout-groups .services-list:has(#tailscale) .service-card{padding:18px 35px 18px 18px}
+      #layout-groups .services-list:has(#tailscale) .service-name{font-size:15px}
+      #layout-groups .services-list:has(#tailscale) .service-description{font-size:12px}
+      #layout-groups .services-list:has(#tailscale) .service-icon{width:38px;height:38px;margin-right:12px}
+      #footer{display:none}
+      @media (max-width:970px){
+       #inner_wrapper>.container{padding:24px 20px}
+       #layout-groups .services-list,#hoststats .service-container{gap:12px}
+       .service .service-card{padding:17px 16px}
+       .service a.service-title-text:before{right:13px}
+       .service:has(.service-container) a.service-title-text:before{top:39px}
+       :is(#adguard,#portainer) .service-block:first-child{top:25px;right:38px}
+       :is(#adguard,#portainer) .service-title{padding-right:135px}
+       .service-icon{margin-right:10px;width:38px;height:38px}
+       #hoststats .service-block{padding:16px 15px 23px}
+       #hoststats .service-block-value[data-readout]:after{font-size:25px}
+       #hoststats .service-block:not(:last-child):before{left:15px;right:15px}
+      }
+      @media (max-width:820px){
+       #hoststats .service-container{grid-template-columns:repeat(2,minmax(0,1fr))}
+       #layout-groups .services-list:has(#adguard),#layout-groups .services-list:has(#tailscale){grid-template-columns:minmax(0,1fr)}
+       #layout-groups .services-group{margin-top:21px}
+       #layout-groups .service-group-name{margin-bottom:10px;font-size:18px}
+       #information-widgets{height:166px}
+       #widgets-wrap{margin:0 24px}
+       #inner_wrapper>.container{padding:18px 16px 28px}
+       #layout-groups .services-list:has(#tailscale) .service-card{padding:13px 36px 13px 15px}
+      }
+      @media (max-width:560px){
+       #inner_wrapper>.container{padding:13px 12px 25px}
+       #layout-groups .services-list,#hoststats .service-container{gap:10px}
+       #information-widgets{height:150px;background-position:76% 50%;background-image:linear-gradient(90deg,#0f1a2afa 0%,#101b2ce6 43%,transparent 78%),url('/icons/ilta.svg');border-radius:18px}
+       #widgets-wrap{margin:0 18px}
+       #information-widgets .information-widget-greeting span{font-size:32px}
+       #information-widgets .information-widget-datetime span{font-size:13px;margin-top:6px}
+       #information-widgets .information-widget-greeting:before{font-size:10px;padding-left:24px;line-height:18px}
+       .koti-refresh{right:10px;top:10px;width:36px;height:36px;font-size:22px}
+       #hoststats .service-block{padding:13px 13px 20px}
+       #hoststats .service-block-value{margin-top:6px}
+       #hoststats .service-block-value[data-readout]:after{font-size:23px}
+       #hoststats .service-block-label{font-size:13px}
+       #hoststats .service-block:after{font-size:11px}
+       .service .service-name{font-size:16px}
+       .service .service-description{font-size:12px}
+       .service .service-block-label,.service .service-block-label[data-readout]:after{font-size:12px}
+       .service .service-block-value[data-readout]:after,.service .service-block-value:not([data-readout]){font-size:17px}
+       :is(#adguard,#portainer) .service-container{margin-top:14px;padding-top:13px;gap:5px}
+       :is(#adguard,#portainer) .service-block:first-child .service-block-value{font-size:11px}
+       :is(#adguard,#portainer) .service-title{padding-right:127px}
+      }
+      @media(max-width:410px){
+       :is(#adguard,#portainer) .service-title{padding-right:16px}
+       :is(#adguard,#portainer) .service-block:first-child{position:static;justify-self:start;grid-row:1;grid-column:1/-1}
+       :is(#adguard,#portainer) .service-container{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 4px}
+       #portainer .service-container{grid-template-columns:1fr 1fr}
+       .service .service-block-label[data-readout]:after{font-size:11px}
+      }
+      /* Smartbox ja vain poikkeustilanteissa näkyvät huomiot. */
+      .koti-notice{margin:14px 0 -4px;padding:12px 16px;border:1px solid #6e503d;border-radius:13px;font-size:14px;color:#ffd9b1;background:#332920;line-height:1.55}
+      #smartbox{grid-column:1/-1;--tone:#b4c6d9;--tint:#263748;--ink:#b8a5fc}
+      #smartbox[data-state=fresh]{--tone:#8ae6c5;--tint:#183c37}
+      #smartbox:not(:is([data-state=fresh],[data-state=disabled],[data-state=loading],[data-state=waiting])){--tone:#ffc298;--tint:#49332d;--ink:#ffb081}
+      #smartbox .service-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px 20px;padding:18px 22px}
+      #smartbox .service-title{min-width:0}
+      #smartbox .service-icon{background:#342e51}
+      #smartbox .service-container,#smartbox [hidden],#smartbox:not(.has-sample) .sb-data,#smartbox.has-sample .sb-button b{display:none!important}
+      #smartbox.has-sample .service-card{grid-template-columns:minmax(178px,1fr) minmax(0,3.54fr) auto}
+      .sb-data{display:grid;grid-template-columns:1fr 1fr 1.15fr 1.88fr;gap:12px;align-items:center}
+      .sb-data>div{display:flex;flex-direction:column;gap:5px}
+      .sb-data span{display:block;color:var(--muted);font-size:13px;line-height:1.4;font-weight:550}
+      .sb-data strong{font-size:21px;line-height:1.27;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+      .sb-data>div:nth-child(3) strong{font-size:17px;line-height:1.58}
+      .sb-plot{padding-right:7px;min-width:0}
+      .sb-plot svg{width:100%;height:28px;color:var(--ink)}
+      .sb-plot span{display:flex;align-items:center;justify-content:space-between;gap:3px;white-space:nowrap}
+      .sb-range{font-size:12px;font-weight:600;color:var(--ink)}
+      .sb-button{display:flex;gap:12px;align-items:center;justify-self:end;border:0;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;padding:7px 0}
+      .sb-button b{font-weight:550}
+      .sb-button:after{content:'';width:7px;height:7px;display:inline-block;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 3px 0 0}
+      .sb-button[aria-expanded=true]:after{transform:rotate(225deg);margin-top:4px}
+      .sb-button:hover{color:white}
+      .sb-button span{font-size:12px;line-height:1.45;font-weight:600;display:inline-flex;align-items:center;color:var(--tone);background:var(--tint);padding:5px 9px;border-radius:18px;gap:6px;white-space:nowrap}
+      .sb-button span:before{content:'';width:6px;height:6px;background:currentColor;border-radius:50%}
+      #sb-info{grid-column:1/-1;color:#c5d5e5;font-size:14px;line-height:1.6;border-top:1px solid var(--line);padding-top:13px;white-space:normal;overflow-wrap:anywhere;min-width:0}
+      #sb-info p{margin:0}
+      #sb-info .sb-setup p{margin-top:8px}
+      #sb-info pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e1925;padding:10px 12px;border-radius:10px;display:block;margin:10px 0}
+      #sb-info pre,#sb-info code{color:#c6bbff;font-size:13px}
+      #smartbox:not(:is([data-state=high],[data-state=fresh])) .sb-data{color:#a7bacd}
+      #smartbox[data-state=high] .sb-data>div:first-child strong,#smartbox:not(:is([data-state=fresh],[data-state=high])) .sb-data>div:nth-child(3) strong{color:var(--tone)}
+      #layout-groups.is-stale :is(.sb-data,.sb-button){opacity:.55}
+      @media(min-width:821px) and (max-width:1060px){
+       #smartbox .service-card{gap:14px;padding:18px 16px}
+       .sb-data{grid-template-columns:.94fr 1fr 1.1fr 1.55fr;gap:9px}
+       .sb-data strong{font-size:18px}
+       .sb-data>div:nth-child(3) strong{font-size:15px}
+       .sb-plot span{font-size:12px}
+       .sb-range{display:none}
+      }
+      @media(max-width:820px){
+       #smartbox .service-card,#smartbox.has-sample .service-card{padding:16px;grid-template-columns:1fr auto;gap:14px 8px}
+       .sb-data{grid-column:1/-1;grid-row:2;border-top:1px solid #2b3b4b;padding-top:14px}
+       .sb-button{grid-row:1;grid-column:2}
+       .sb-data strong{font-size:18px}
+       .sb-data>div:nth-child(3) strong{font-size:16px}
+       #sb-info{font-size:13px}
+      }
+      @media(max-width:620px){
+       .sb-button b{display:none}
+       .sb-data{grid-template-columns:1fr 1fr 1.08fr;gap:14px 3px}
+       .sb-plot{grid-column:1/-1;padding-right:0}
+       .sb-plot svg{height:36px}
+       .sb-data span{font-size:12px}
+       .sb-data strong{font-size:17px}
+       .sb-data>div:nth-child(3) strong{font-size:15px}
+       .sb-button span{font-size:11px}
+       .sb-button{gap:8px}
+      }
+      @media(max-width:390px){
+       #smartbox .service-card,#smartbox.has-sample .service-card{padding:13px 12px}
+       #smartbox .service-icon{width:31px;height:34px;margin-right:8px;border-radius:10px}
+       #smartbox .service-description{font-size:11px}
+       .sb-button span{padding:5px 7px;font-size:10.5px;white-space:normal}
+       .sb-button:after{flex-shrink:0}
+       .sb-data>div:nth-child(3) strong{font-size:14px}
+       .sb-data strong{font-size:16px}
+      }
+      `);
+      fs.writeFileSync("/tmp/koti/custom.js",`/* Homepage hoitaa datan haun. Tämä kerros muotoilee mittarien tekstit ja merkitsee vanhentuneet tiedot. */
+      (()=>{
+       if(window.kotiLoaded)return;
+       window.kotiLoaded=true;
+       // Smartboxin tietoja ei koskaan lisätä HTML-koodina.
+       function plotHumidity(wrap,points,limit){
+         const svg=wrap.querySelector('svg'), range=wrap.querySelector('.sb-range');
+         svg.replaceChildren();
+         const fmt=x=>x.toLocaleString('fi-FI',{maximumFractionDigits:1});
+         const valid=(points||[]).filter(([a,b])=>Number.isFinite(a)&&a>=0&&a<=3600&&Number.isFinite(b)&&b>=0&&b<=100);
+         const one=valid.map(p=>p[1]), low=Math.min(...one), high=Math.max(...one);
+         if(valid.length<2){
+           range.textContent='Kertyy…';
+           svg.hidden=true;
+           svg.style.display='none';
+           return;
+         }
+         const band=low===high?fmt(low)+' %':fmt(low)+'–'+fmt(high)+' %';
+         range.textContent=band;
+         svg.style.display='block';
+         svg.setAttribute('aria-label','Kosteus viimeisen tunnin aikana '+band+'. '+valid.length+' mittauspistettä.');
+         const diff=Math.max(4,high-low), min=(high+low-diff)/2;
+         const y=v=>+(29-25*(v-min)/diff).toFixed(2);
+         function put(tag,attrs){
+           const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
+           for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
+           svg.append(n);
+         }
+         for(const at of [4,16,29])put('path',{d:'M3 '+at+'H197',stroke:'#324357','stroke-width':0.7});
+         if(limit!=null&&limit>=min&&limit<=min+diff)put('path',{d:'M3 '+y(limit)+'H197',stroke:'#ffc493','stroke-dasharray':'4 4',opacity:0.88});
+         const runs=[];
+         valid.forEach(([age,h],i)=>{
+           if(i===0||valid[i-1][0]-age>150)runs.push([]);
+           runs.at(-1).push([+(197-194*age/3600).toFixed(2),y(h)]);
+         });
+         for(const pts of runs){
+           const line='M'+pts.map(pair=>pair.join(',')).join('L');
+           put('path',{d:line+'V33H'+pts[0][0]+'Z',fill:'currentColor',opacity:0.09});
+           put('path',{d:line,fill:'none',stroke:'currentColor','stroke-width':2,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round','stroke-linecap':'round'});
+           if(pts.length===1||pts===runs.at(-1))put('circle',{cx:pts.at(-1)[0],cy:pts.at(-1)[1],r:2.6,fill:'currentColor'});
+         }
+       }
+       function paintSmart(card,d){
+         if(!card)return;
+         const parent=card.querySelector('.service-card');
+         if(!parent)return;
+         const packed=JSON.stringify(d);
+         if(card.lastSmart===packed&&parent.querySelector('.sb-button'))return;
+         card.lastSmart=packed;
+         const labels={fresh:'Tuore mittaus',high:'Yli rajan',stale:'Vanha mittaus',offline:'Ei yhteyttä',waiting:'Odottaa dataa',
+           disabled:'Ei kytketty',undated:'Aika puuttuu',invalid:'Virhe datassa',config:'Tarkista asetukset',backwards:'Aikavirhe',auth:'Pääsy estetty',lost:'Ei tietoja',loading:'Haetaan…'};
+         const state=Object.hasOwn(labels,d.state)?d.state:'invalid';
+         const fmt=v=>v.toLocaleString('fi-FI',{maximumFractionDigits:1});
+         const age=a=>!Number.isFinite(a)?'–':a<60?a+' s sitten':a<3600?Math.floor(a/60)+' min sitten':a<86400?Math.floor(a/3600)+' h sitten':Math.floor(a/86400)+' pv sitten';
+         const has=Number.isFinite(d.rh);
+         card.dataset.state=state;
+         card.classList.toggle('has-sample',has);
+         if(!parent.querySelector('.sb-button')){
+           parent.insertAdjacentHTML('beforeend',
+             '<div class="sb-data"><div><span>Kosteus</span><strong></strong></div><div><span>Lämpötila</span><strong></strong></div><div><span>Mitattu</span><strong></strong></div>'+
+             '<div class="sb-plot"><span>Kosteus · 1 h <b class="sb-range"></b></span><svg viewBox="0 0 200 34" preserveAspectRatio="none" role="img"></svg></div></div>'+
+             '<button type="button" class="sb-button" aria-expanded="false" aria-controls="sb-info"><span></span><b>Kytkentäohje</b></button>'+
+             '<div id="sb-info" hidden><p></p><div class="sb-setup"><p>Lisää Portainerissa pinon ympäristömuuttujiin <code>SMARTBOX_URL</code> ja anna sille Smartboxin uusimman mittauksen osoite. Päivitä pino.</p>'+
+             '<p>Osoitteen on toimittava mittarikontista. Esimerkiksi <code>http://192.168.20.10:8000/api/measurements/latest</code> voi palauttaa tällaisen vastauksen.</p>'+
+             '<pre>{"humidity": 23.1, "temperature": 22.4, "timestamp": "2026-12-29T05:10:00+02:00"}</pre>'+
+             '<p>Voit lisätä oman kosteusrajan muuttujalla <code>SMARTBOX_RH_LIMIT</code>. Anna pelkkä luku, esimerkiksi <code>30</code>. Ilman rajaa kortti näyttää mittaukset ilman kosteusvaroitusta.</p></div></div>');
+           const button=parent.querySelector('.sb-button'),info=parent.querySelector('#sb-info');
+           button.addEventListener('click',()=>{
+             info.hidden=!info.hidden;
+             button.setAttribute('aria-expanded',String(!info.hidden));
+           });
+         }
+         const btn=parent.querySelector('.sb-button');
+         btn.querySelector('span').textContent=labels[state];
+         btn.setAttribute('aria-label','Smartbox, '+labels[state]+'. Näytä tai piilota '+(has?'mittauksen tiedot':'kytkentäohje'));
+         const showSetup=['disabled','config','auth','invalid','offline','undated','waiting','backwards'].includes(state);
+         parent.querySelector('.sb-setup').hidden=!showSetup;
+         const messages={
+           fresh:'Anturin mittaus on alle viisi minuuttia vanha.',
+           high:'Mitattu ilmankosteus ylittää asettamasi rajan.',
+           stale:'Uutta lukemaa ei ole saatu vähintään viiteen minuuttiin. Tarkista ESP32 ja mittausten välitys.',
+           offline:'Smartboxin rajapinta ei vastaa. Tarkista sen osoite ja verkkoyhteys.',
+           disabled:'Kortti näyttää anturien mittaaman ilmankosteuden, lämpötilan ja viimeisimmän mittauksen iän.',
+           undated:'Mittaukselta puuttuu aikaleima. Sen ikää ei voida vahvistaa.',
+           backwards:'Uusin aikaleima on edellistä vanhempi. Tarkista aika anturilta ja palvelimelta.',
+           auth:'Rajapinta ei salli mittauksen lukemista.',
+           config:'Tarkista osoite ja valinnainen kosteusraja. Kosteusraja on luku väliltä 0–100, suurempi kuin nolla.',
+           invalid:'Tarkista mittauksen muoto, lukemat ja aikavyöhykkeen sisältävä aikaleima.',
+           waiting:'Rajapinnasta ei ole vielä tullut mittausta.',lost:'Kotipalvelimen mittari ei vastaa.',loading:'Odotetaan mittauspalvelun vastausta.'
+         };
+         const rule=d.limit!=null?' Kosteusraja on '+fmt(d.limit)+' %.':' Kosteusrajaa ei ole asetettu.';
+         parent.querySelector('#sb-info>p').textContent=messages[state]+(has?rule+' Kortti hakee lukeman minuutin välein. Tunnin käyrä alkaa alusta, kun mittarikontti käynnistyy uudelleen.':'');
+         if(!has)return;
+         const v=parent.querySelectorAll('.sb-data strong');
+         v[0].textContent=fmt(d.rh)+' %';
+         v[1].textContent=Number.isFinite(d.temp)?fmt(d.temp)+' °C':'–';
+         v[2].textContent=age(d.age);
+         plotHumidity(parent.querySelector('.sb-plot'),d.trend,d.limit);
+       }
+       function notices(root){
+         if(!root)return;
+         const texts=sel=>[...root.querySelectorAll(sel+' .service-block-value')].map(e=>e.textContent.split('|')[0]);
+         const dns=texts('#adguard'), stats=texts('#hoststats');
+         const disk=Number.parseFloat(stats[2]?.replace(',','.'));
+         const messages=[];
+         if(dns[0]==='DNS-virhe')messages.push(dns[3]==='Vastaa'?'AdGuardin hallinta toimii, mutta DNS-testi epäonnistui. Tarkista AdGuardin DNS-asetukset.':'AdGuardin DNS-testi epäonnistui. Tarkista Portainerista, onko AdGuard käynnissä.');
+         else if(dns[2]==='Sallittu')messages.push('AdGuard vastaa, mutta doubleclick.net ei esty. Tarkista suodatus ja estolistat.');
+         if(disk>=90)messages.push('Dockerin levystä on käytössä '+stats[2]+'. Tarkista vapaa tila ennen seuraavaa päivitystä.');
+         let box=root.querySelector('.koti-notice');
+         if(!messages.length){box?.remove();return;}
+         if(!box){
+           box=document.createElement('div');box.className='koti-notice';box.setAttribute('role','status');
+           root.querySelector('.services-group')?.after(box);
+         }
+         if(box.textContent!==messages.join(' '))box.textContent=messages.join(' ');
+       }
+       let previous='',updated=0;
+       const paint=()=>{
+         const head=document.querySelector('#information-widgets');
+         if(head&&!head.querySelector('.koti-refresh')){
+           const button=document.createElement('button');
+           button.type='button';button.className='koti-refresh';button.title='Päivitä mittarit';button.setAttribute('aria-label','Päivitä mittarit');
+           button.textContent='↻';button.addEventListener('click',()=>location.reload());head.append(button);
+         }
+         for (const id of ['hoststats','adguard','portainer']){
+           const card=document.getElementById(id);
+           if(!card)continue;
+           const link=card.querySelector('a.service-title-text');
+           if(link&&!link.title)link.title=id==='adguard'?'Avaa AdGuard Home. DNS-testi tehdään suoraan palvelimelta.':'Avaa Portainer. Tila kertoo, vastaako hallintapalvelu.';
+           const blocks=[...card.querySelectorAll('.service-block')];
+           const values=blocks.map(el=>el.querySelector('.service-block-value')?.textContent||'');
+           card.classList.toggle('not-ready',blocks.length===0);
+           if(!values.length)continue;
+           if(id==='hoststats'&&values[3]?.includes('|')&&values[3]!==previous){
+             previous=values[3];updated=Date.now();
+           }
+           blocks.forEach((b,i)=>{
+             const [value,detail]=values[i].split('|');
+             if(value==='-'||value==='')return;
+             const metric=b.querySelector('.service-block-value');
+             const label=b.querySelector('.service-block-label');
+             const isStat=id==='hoststats';
+             const note=isStat&&i===3?'Päivitetty '+detail:detail;
+             if(metric&&detail){
+                metric.dataset.readout=value;
+                if(isStat)b.dataset.detail=note;
+                else if(label)label.dataset.readout=detail;
+                b.setAttribute('aria-label',isStat?label.textContent+' '+value+' '+note:detail+' '+value);
+             }
+             if(isStat&&i===2)b.title='Dockerin tallennustilan sisältävä levy';
+             if(isStat&&i<3){
+               const n=Number.parseFloat(value.replace(',','.'));
+               b.style.setProperty('--level',Number.isFinite(n)?Math.min(100,n)+'%':'0%');
+               b.classList.toggle('high',n>=90);
+             }
+             if(!isStat&&i===0){
+               b.classList.toggle('ok',value==='DNS vastaa'||value==='API vastaa');
+               b.classList.toggle('warn',!b.classList.contains('ok'));
+             }
+             if(id==='adguard'&&i>0)b.classList.toggle('alert-value',['Ei vastaa','Sallittu'].includes(value));
+           });
+         }
+         const layout=document.querySelector('#layout-groups');
+         const smart=document.querySelector('#smartbox');
+         if(smart){
+           const source=smart.querySelector('.service-block-value')?.textContent;
+           let parsed;
+           try{parsed=source&&source!=='-'?JSON.parse(source):{state:source?'loading':'lost'};}
+           catch{parsed={state:'invalid'};}
+           paintSmart(smart,parsed);
+         }
+         notices(layout);
+         if(layout&&updated)layout.classList.toggle('is-stale',Date.now()-updated>65000);
+       };
+       let queued=false;
+       const schedule=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;paint()})}};
+       new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true});
+       setInterval(schedule,10000);
+       schedule();
+      })();
+      `);
+      fs.writeFileSync("/tmp/koti/docker.yaml",`{}
+      `);
+      fs.writeFileSync("/tmp/koti/kubernetes.yaml",`{}
+      `);
+      fs.writeFileSync("/tmp/koti/proxmox.yaml",`{}
+      `);
+      fs.writeFileSync("/tmp/koti/services.yaml",`- Resurssit:
+          - homeserver:
+              id: hoststats
+              widget:
+                type: customapi
+                url: http://mittari:8765/host
+                refreshInterval: 10000
+                mappings:
+                  - {field: cpu, label: Suoritin}
+                  - {field: mem, label: Muisti}
+                  - {field: disk, label: Levytila}
+                  - {field: up, label: Käyntiaika}
+      - Palvelut:
+          - AdGuard Home:
+              id: adguard
+              description: DNS ja mainosten esto
+              href: http://{{HOMEPAGE_VAR_TS}}:8081/
+              icon: /icons/adguard.svg
+              widget:
+                type: customapi
+                url: http://mittari:8765/adguard
+                refreshInterval: 30000
+                mappings:
+                  - {field: state, label: DNS}
+                  - {field: a, label: DNS-viive}
+                  - {field: b, label: doubleclick.net}
+                  - {field: c, label: Hallinta}
+          - Portainer:
+              id: portainer
+              description: Docker-konttien hallinta
+              icon: /icons/portainer.svg
+              href: https://{{HOMEPAGE_VAR_TS}}:9443/
+              widget:
+                type: customapi
+                url: http://mittari:8765/portainer
+                refreshInterval: 30000
+                mappings:
+                  - {field: state, label: Hallinta}
+                  - {field: version, label: Versio}
+                  - {field: latency, label: Vasteaika}
+          - Smartbox:
+              id: smartbox
+              description: ESP32 ja anturit
+              icon: /icons/smartbox.svg
+              widget:
+                type: customapi
+                url: http://mittari:8765/smartbox
+                refreshInterval: 15000
+                mappings:
+                  - {field: sample, label: Smartbox}
+      - Verkon hallinta:
+          - Tailscale:
+              id: tailscale
+              icon: /icons/tailscale.svg
+              href: https://console.tailscale.com/admin/machines
+              description: Laitteet ja yhteydet
+          - DNA F-3890:
+              id: dna
+              icon: /icons/router.svg
+              href: http://192.168.1.1/
+              description: Pääverkko · 192.168.1.1
+          - ZTE MF286:
+              id: zte
+              icon: /icons/lan.svg
+              href: http://192.168.20.1/
+              description: Palvelinverkko · 192.168.20.1
+      `);
+      fs.writeFileSync("/tmp/koti/settings.yaml",`title: Kotipalvelin
+      description: Topiaksen kotipalvelin
+      language: fi
+      theme: dark
+      color: slate
+      target: _blank
+      favicon: /icons/koti.svg
+      headerStyle: clean
+      hideVersion: true
+      disableUpdateCheck: true
+      disableCollapse: true
+      disableIndexing: true
+      hideErrors: true
+      layout:
+        Resurssit:
+          style: row
+          columns: 1
+          header: false
+        Palvelut:
+          style: row
+          columns: 2
+        Verkon hallinta:
+          style: row
+          columns: 3
+      `);
+      fs.writeFileSync("/tmp/koti/widgets.yaml",`- greeting:
+          text: Kotipalvelin
+          text_size: 4xl
+      - datetime:
+          locale: fi-FI
+          format:
+            weekday: long
+            day: numeric
+            month: long
+            timeZone: Europe/Helsinki
+      `);
+      fs.writeFileSync("/app/public/icons/adguard.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a8bdcd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path stroke="#77e2bb" d="m12 2.5 8.5 3V11q0 6.4-8.5 10.7Q3.5 17.4 3.5 11V5.5Z"/><path stroke="#77e2bb" d="m8 11.6 2.7 2.7 5.5-5.8"/></svg>`);
+      fs.writeFileSync("/app/public/icons/arrow.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a8bdcd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 18 6M6 6h12v12"/></svg>`);
+      fs.writeFileSync("/app/public/icons/clock.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a8bdcd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`);
+      fs.writeFileSync("/app/public/icons/cpu.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a8bdcd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>`);
+      fs.writeFileSync("/app/public/icons/disk.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a8bdcd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="12" width="19" height="8" rx="2.5"/><path d="m3 13 3-8q.4-1 2-1h8q1.6 0 2 1l3 8M7 16h.01M11 16h.01"/></svg>`);
+      fs.writeFileSync("/app/public/icons/ilta.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="210" viewBox="0 0 1080 210"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#19263c"/><stop offset="0.5" stop-color="#65536a"/><stop offset="0.8" stop-color="#df8173"/><stop offset="1" stop-color="#faac7e"/></linearGradient><radialGradient id="halo"><stop stop-color="#ffac69" stop-opacity=".85"/><stop offset="1" stop-color="#ff9975" stop-opacity="0"/></radialGradient><linearGradient id="shade"><stop stop-color="#121e2e"/><stop offset=".14" stop-color="#121e2e" stop-opacity=".91"/><stop offset=".68" stop-color="#121e2e" stop-opacity=".01"/></linearGradient><path id="pine" d="M0 0l-2 7 1-.2-2.4 5 1.7-.5-3 6 2-.6-3 6 2.2-.7-3.7 6.7 2.8-.9L-8 35h7.1v4H1v-4h7L4 28l3 1-3.8-7 2.6.7-3.3-6 2 .7-2.7-6 1.6.5-2.5-5 1.2.3z"/></defs><path fill="url(#sky)" d="M0 0h1080v210H0z"/><ellipse fill="url(#halo)" cx="808" cy="142" rx="310" ry="180"/><circle fill="#fcf1d8" cx="46" cy="105" r="0.68" opacity="0.87"/><circle fill="#fcf1d8" cx="105" cy="12" r="1.00" opacity="0.87"/><circle fill="#fcf1d8" cx="241" cy="5" r="1.10" opacity="0.92"/><circle fill="#fcf1d8" cx="562" cy="53" r="0.30" opacity="0.44"/><circle fill="#fcf1d8" cx="615" cy="21" r="0.70" opacity="0.50"/><circle fill="#fcf1d8" cx="259" cy="22" r="0.43" opacity="0.77"/><circle fill="#fcf1d8" cx="907" cy="10" r="0.33" opacity="0.32"/><circle fill="#fcf1d8" cx="99" cy="24" r="0.67" opacity="0.68"/><circle fill="#fcf1d8" cx="545" cy="16" r="0.67" opacity="0.26"/><circle fill="#fcf1d8" cx="531" cy="97" r="1.02" opacity="0.54"/><circle fill="#fcf1d8" cx="21" cy="39" r="1.04" opacity="0.33"/><circle fill="#fcf1d8" cx="1051" cy="43" r="1.11" opacity="0.28"/><circle fill="#fcf1d8" cx="781" cy="106" r="0.41" opacity="0.56"/><circle fill="#fcf1d8" cx="261" cy="84" r="0.39" opacity="0.70"/><circle fill="#fcf1d8" cx="649" cy="5" r="0.59" opacity="0.94"/><circle fill="#fcf1d8" cx="435" cy="31" r="0.95" opacity="0.69"/><circle fill="#fcf1d8" cx="848" cy="53" r="0.90" opacity="0.45"/><circle fill="#fcf1d8" cx="751" cy="24" r="0.60" opacity="0.59"/><circle fill="#fcf1d8" cx="740" cy="69" r="0.74" opacity="0.70"/><circle fill="#fcf1d8" cx="552" cy="56" r="1.00" opacity="0.59"/><circle fill="#fcf1d8" cx="287" cy="14" r="1.10" opacity="0.54"/><circle fill="#fcf1d8" cx="931" cy="58" r="0.49" opacity="0.97"/><circle fill="#fcf1d8" cx="30" cy="29" r="0.40" opacity="0.94"/><circle fill="#fcf1d8" cx="987" cy="27" r="1.03" opacity="0.85"/><circle fill="#fcf1d8" cx="663" cy="35" r="0.39" opacity="0.81"/><circle fill="#fcf1d8" cx="1040" cy="72" r="0.46" opacity="0.53"/><circle fill="#fcf1d8" cx="582" cy="26" r="1.11" opacity="0.35"/><circle fill="#fcf1d8" cx="345" cy="18" r="0.56" opacity="0.52"/><circle fill="#fcf1d8" cx="727" cy="14" r="0.95" opacity="0.39"/><circle fill="#fcf1d8" cx="740" cy="10" r="0.55" opacity="0.88"/><circle fill="#fcf1d8" cx="775" cy="1" r="0.65" opacity="0.78"/><circle fill="#fcf1d8" cx="333" cy="57" r="0.80" opacity="0.94"/><circle fill="#fcf1d8" cx="529" cy="47" r="0.78" opacity="0.93"/><circle fill="#fcf1d8" cx="1065" cy="50" r="0.83" opacity="0.31"/><circle fill="#fcf1d8" cx="87" cy="69" r="0.59" opacity="0.68"/><circle fill="#fcf1d8" cx="416" cy="65" r="0.48" opacity="0.23"/><circle fill="#fcf1d8" cx="534" cy="49" r="0.54" opacity="0.38"/><circle fill="#fcf1d8" cx="977" cy="60" r="0.58" opacity="0.80"/><circle fill="#fcf1d8" cx="836" cy="95" r="0.96" opacity="0.24"/><circle fill="#fcf1d8" cx="550" cy="57" r="0.43" opacity="0.71"/><circle fill="#fcf1d8" cx="454" cy="35" r="0.98" opacity="0.23"/><circle fill="#fcf1d8" cx="566" cy="7" r="0.81" opacity="0.54"/><circle fill="#fcf1d8" cx="189" cy="101" r="0.32" opacity="0.40"/><circle fill="#fcf1d8" cx="219" cy="1" r="0.70" opacity="0.54"/><circle fill="#fcf1d8" cx="8" cy="58" r="0.67" opacity="0.63"/><circle fill="#fcf1d8" cx="801" cy="6" r="0.97" opacity="0.61"/><circle fill="#fcf1d8" cx="725" cy="85" r="0.99" opacity="0.83"/><circle fill="#fcf1d8" cx="1013" cy="41" r="1.11" opacity="0.33"/><circle fill="#fcf1d8" cx="818" cy="5" r="0.93" opacity="0.65"/><circle fill="#fcf1d8" cx="480" cy="4" r="1.09" opacity="0.35"/><circle fill="#fcf1d8" cx="328" cy="87" r="0.74" opacity="0.33"/><circle fill="#fcf1d8" cx="873" cy="81" r="0.81" opacity="0.69"/><circle fill="#fcf1d8" cx="995" cy="31" r="1.11" opacity="0.57"/><circle fill="#fcf1d8" cx="920" cy="82" r="0.65" opacity="0.55"/><circle fill="#fcf1d8" cx="807" cy="57" r="0.57" opacity="0.71"/><circle fill="#fcf1d8" cx="363" cy="50" r="0.68" opacity="0.47"/><circle fill="#fcf1d8" cx="289" cy="98" r="0.74" opacity="0.46"/><circle fill="#fcf1d8" cx="820" cy="7" r="1.04" opacity="0.37"/><circle fill="#fcf1d8" cx="411" cy="102" r="0.58" opacity="0.75"/><circle fill="#fcf1d8" cx="357" cy="71" r="0.72" opacity="0.86"/><circle fill="#fcf1d8" cx="566" cy="14" r="0.74" opacity="0.41"/><circle fill="#fcf1d8" cx="465" cy="36" r="0.41" opacity="0.91"/><circle fill="#fcf1d8" cx="762" cy="23" r="0.50" opacity="0.84"/><circle fill="#fcf1d8" cx="801" cy="57" r="0.63" opacity="0.63"/><circle fill="#fcf1d8" cx="810" cy="17" r="0.31" opacity="0.54"/><circle fill="#fcf1d8" cx="641" cy="16" r="0.47" opacity="0.22"/><circle fill="#fcf1d8" cx="551" cy="75" r="0.38" opacity="0.56"/><circle fill="#fcf1d8" cx="317" cy="15" r="0.94" opacity="0.60"/><circle fill="#fcf1d8" cx="850" cy="62" r="0.93" opacity="0.82"/><circle fill="#fcf1d8" cx="1" cy="40" r="0.70" opacity="0.60"/><circle fill="#fcf1d8" cx="146" cy="2" r="0.60" opacity="0.31"/><circle fill="#fcf1d8" cx="714" cy="101" r="1.04" opacity="0.39"/><circle fill="#fcf1d8" cx="147" cy="52" r="0.46" opacity="0.62"/><circle fill="#fcf1d8" cx="953" cy="59" r="0.58" opacity="0.28"/><circle fill="#fcf1d8" cx="636" cy="97" r="0.97" opacity="0.32"/><circle fill="#fcf1d8" cx="115" cy="95" r="0.82" opacity="0.85"/><circle fill="#fcf1d8" cx="379" cy="90" r="0.47" opacity="0.39"/><circle fill="#fcf1d8" cx="855" cy="73" r="0.83" opacity="0.74"/><circle fill="#fcf1d8" cx="1067" cy="84" r="1.04" opacity="0.28"/><circle fill="#fcf1d8" cx="33" cy="23" r="0.34" opacity="0.90"/><circle fill="#fcf1d8" cx="550" cy="1" r="0.65" opacity="0.25"/><circle fill="#fcf1d8" cx="816" cy="107" r="0.41" opacity="0.59"/><circle fill="#fcf1d8" cx="665" cy="52" r="0.88" opacity="0.38"/><circle cx="816" cy="106" r="44" fill="#ffda98"/><path d="M426 99q30 -2 48 -1t46 1Z" fill="#f3a88a" opacity=".38"/><path d="M850 126q30 -2 48 -1t84 1Z" fill="#f3a88a" opacity=".38"/><path d="M741 123q30 -2 48 -1t23 1Z" fill="#f3a88a" opacity=".38"/><path d="M666 130q30 -2 48 -1t54 1Z" fill="#f3a88a" opacity=".38"/><path d="M721 95q30 -2 48 -1t26 1Z" fill="#f3a88a" opacity=".38"/><path d="M355 109q30 -2 48 -1t63 1Z" fill="#f3a88a" opacity=".38"/><path d="M680 130q30 -2 48 -1t50 1Z" fill="#f3a88a" opacity=".38"/><path d="M708 86q30 -2 48 -1t41 1Z" fill="#f3a88a" opacity=".38"/><path d="M929 109q30 -2 48 -1t28 1Z" fill="#f3a88a" opacity=".38"/><path d="M707 88q30 -2 48 -1t83 1Z" fill="#f3a88a" opacity=".38"/><path d="M1028 94q30 -2 48 -1t45 1Z" fill="#f3a88a" opacity=".38"/><path d="M865 101q30 -2 48 -1t23 1Z" fill="#f3a88a" opacity=".38"/><path d="M585 127q30 -2 48 -1t83 1Z" fill="#f3a88a" opacity=".38"/><path d="M1051 112q30 -2 48 -1t23 1Z" fill="#f3a88a" opacity=".38"/><path d="M378 125q30 -2 48 -1t60 1Z" fill="#f3a88a" opacity=".38"/><path d="M489 98q30 -2 48 -1t28 1Z" fill="#f3a88a" opacity=".38"/><path d="M768 86q30 -2 48 -1t20 1Z" fill="#f3a88a" opacity=".38"/><path d="M1012 97q30 -2 48 -1t41 1Z" fill="#f3a88a" opacity=".38"/><path d="M983 86q30 -2 48 -1t77 1Z" fill="#f3a88a" opacity=".38"/><path d="M1065 115q30 -2 48 -1t57 1Z" fill="#f3a88a" opacity=".38"/><path d="M366 124q30 -2 48 -1t35 1Z" fill="#f3a88a" opacity=".38"/><path d="M0 96L288 96 365 123 512 80 574 107 630 92 681 111 733 98 813 132 950 84 1080 88V210H0Z" fill="#85586a"/><path d="M0 82L350 63 466 112 555 92 607 119 694 131 724 117 785 145 850 125 967 100 1080 88V210H0Z" fill="#53445e"/><path d="M0 70L357 99 421 132 530 106 657 144 710 158 1080 169V210H0Z" fill="#383950"/><path fill="#d2877d" d="M635 151h445v59H550z"/><rect x="825" y="168" width="42.2" height="0.82" fill="#ffce8e" opacity=".86"/><rect x="836" y="168" width="44.2" height="0.97" fill="#ffce8e" opacity=".86"/><rect x="825" y="168" width="15.4" height="0.82" fill="#ffce8e" opacity=".86"/><rect x="801" y="173" width="3.8" height="0.93" fill="#ffce8e" opacity=".86"/><rect x="834" y="167" width="32.6" height="1.28" fill="#ffce8e" opacity=".86"/><rect x="839" y="157" width="25.5" height="1.65" fill="#ffce8e" opacity=".86"/><rect x="838" y="166" width="45.1" height="1.40" fill="#ffce8e" opacity=".86"/><rect x="774" y="160" width="45.7" height="0.95" fill="#ffce8e" opacity=".86"/><rect x="799" y="184" width="42.3" height="1.16" fill="#ffce8e" opacity=".86"/><rect x="782" y="152" width="7.4" height="1.56" fill="#ffce8e" opacity=".86"/><rect x="776" y="184" width="47.8" height="1.05" fill="#ffce8e" opacity=".86"/><rect x="825" y="151" width="13.9" height="1.12" fill="#ffce8e" opacity=".86"/><rect x="789" y="153" width="25.5" height="1.66" fill="#ffce8e" opacity=".86"/><rect x="836" y="175" width="3.1" height="1.02" fill="#ffce8e" opacity=".86"/><rect x="787" y="161" width="3.5" height="1.01" fill="#ffce8e" opacity=".86"/><rect x="814" y="188" width="35.5" height="1.32" fill="#ffce8e" opacity=".86"/><rect x="825" y="164" width="25.9" height="1.28" fill="#ffce8e" opacity=".86"/><rect x="836" y="172" width="32.4" height="1.60" fill="#ffce8e" opacity=".86"/><rect x="814" y="190" width="33.2" height="0.76" fill="#ffce8e" opacity=".86"/><rect x="838" y="164" width="28.3" height="0.79" fill="#ffce8e" opacity=".86"/><rect x="790" y="160" width="38.7" height="0.77" fill="#ffce8e" opacity=".86"/><rect x="787" y="179" width="48.4" height="1.13" fill="#ffce8e" opacity=".86"/><rect x="799" y="191" width="16.6" height="1.12" fill="#ffce8e" opacity=".86"/><rect x="777" y="163" width="28.2" height="0.96" fill="#ffce8e" opacity=".86"/><rect x="815" y="181" width="12.7" height="1.56" fill="#ffce8e" opacity=".86"/><rect x="793" y="183" width="50.9" height="1.32" fill="#ffce8e" opacity=".86"/><g fill="#34334b"><use href="#pine" transform="translate(857 155) scale(0.00)"/><use href="#pine" transform="translate(860 154) scale(0.02)"/><use href="#pine" transform="translate(863 154) scale(0.01)"/><use href="#pine" transform="translate(866 153) scale(0.01)"/><use href="#pine" transform="translate(869 152) scale(0.05)"/><use href="#pine" transform="translate(872 152) scale(0.02)"/><use href="#pine" transform="translate(875 150) scale(0.04)"/><use href="#pine" transform="translate(878 150) scale(0.04)"/><use href="#pine" transform="translate(881 148) scale(0.06)"/><use href="#pine" transform="translate(884 148) scale(0.03)"/><use href="#pine" transform="translate(887 147) scale(0.05)"/><use href="#pine" transform="translate(890 144) scale(0.09)"/><use href="#pine" transform="translate(893 145) scale(0.05)"/><use href="#pine" transform="translate(896 142) scale(0.10)"/><use href="#pine" transform="translate(899 140) scale(0.13)"/><use href="#pine" transform="translate(902 140) scale(0.11)"/><use href="#pine" transform="translate(905 140) scale(0.07)"/><use href="#pine" transform="translate(908 140) scale(0.06)"/><use href="#pine" transform="translate(911 138) scale(0.11)"/><use href="#pine" transform="translate(914 136) scale(0.14)"/><use href="#pine" transform="translate(917 137) scale(0.08)"/><use href="#pine" transform="translate(920 135) scale(0.13)"/><use href="#pine" transform="translate(923 135) scale(0.13)"/><use href="#pine" transform="translate(926 137) scale(0.04)"/><use href="#pine" transform="translate(929 136) scale(0.08)"/><use href="#pine" transform="translate(932 131) scale(0.21)"/><use href="#pine" transform="translate(935 130) scale(0.21)"/><use href="#pine" transform="translate(938 131) scale(0.18)"/><use href="#pine" transform="translate(941 132) scale(0.16)"/><use href="#pine" transform="translate(944 135) scale(0.08)"/><use href="#pine" transform="translate(947 129) scale(0.24)"/><use href="#pine" transform="translate(950 131) scale(0.16)"/><use href="#pine" transform="translate(953 132) scale(0.13)"/><use href="#pine" transform="translate(956 128) scale(0.23)"/><use href="#pine" transform="translate(959 129) scale(0.21)"/><use href="#pine" transform="translate(962 130) scale(0.14)"/><use href="#pine" transform="translate(965 129) scale(0.16)"/><use href="#pine" transform="translate(968 128) scale(0.19)"/><use href="#pine" transform="translate(971 124) scale(0.28)"/><use href="#pine" transform="translate(974 123) scale(0.29)"/><use href="#pine" transform="translate(977 126) scale(0.18)"/><use href="#pine" transform="translate(980 124) scale(0.22)"/><use href="#pine" transform="translate(983 123) scale(0.22)"/><use href="#pine" transform="translate(986 120) scale(0.27)"/><use href="#pine" transform="translate(989 126) scale(0.10)"/><use href="#pine" transform="translate(992 122) scale(0.18)"/><use href="#pine" transform="translate(995 119) scale(0.24)"/><use href="#pine" transform="translate(998 113) scale(0.38)"/><use href="#pine" transform="translate(1001 119) scale(0.18)"/><use href="#pine" transform="translate(1004 112) scale(0.35)"/><use href="#pine" transform="translate(1007 109) scale(0.40)"/><use href="#pine" transform="translate(1010 115) scale(0.22)"/><use href="#pine" transform="translate(1013 112) scale(0.28)"/><use href="#pine" transform="translate(1016 113) scale(0.24)"/><use href="#pine" transform="translate(1019 117) scale(0.11)"/><use href="#pine" transform="translate(1022 113) scale(0.20)"/><use href="#pine" transform="translate(1025 109) scale(0.31)"/><use href="#pine" transform="translate(1028 116) scale(0.10)"/><use href="#pine" transform="translate(1031 112) scale(0.19)"/><use href="#pine" transform="translate(1034 105) scale(0.36)"/><use href="#pine" transform="translate(1037 102) scale(0.44)"/><use href="#pine" transform="translate(1040 109) scale(0.26)"/><use href="#pine" transform="translate(1043 104) scale(0.38)"/><use href="#pine" transform="translate(1046 112) scale(0.15)"/><use href="#pine" transform="translate(1049 110) scale(0.19)"/><use href="#pine" transform="translate(1052 108) scale(0.25)"/><use href="#pine" transform="translate(1055 113) scale(0.11)"/><use href="#pine" transform="translate(1058 99) scale(0.50)"/><use href="#pine" transform="translate(1061 98) scale(0.52)"/><use href="#pine" transform="translate(1064 99) scale(0.48)"/><use href="#pine" transform="translate(1067 101) scale(0.41)"/><use href="#pine" transform="translate(1070 94) scale(0.59)"/><use href="#pine" transform="translate(1073 109) scale(0.16)"/><use href="#pine" transform="translate(1076 107) scale(0.18)"/><use href="#pine" transform="translate(1079 105) scale(0.24)"/><use href="#pine" transform="translate(1082 90) scale(0.62)"/><path d="M857 213L857 155L860 155L863 155L866 154L869 153L872 153L875 152L878 151L881 150L884 149L887 148L890 147L893 146L896 146L899 145L902 144L905 143L908 142L911 142L914 141L917 140L920 140L923 139L926 139L929 139L932 138L935 138L938 138L941 138L944 137L947 137L950 137L953 137L956 136L959 136L962 136L965 135L968 135L971 134L974 133L977 133L980 132L983 131L986 130L989 129L992 128L995 127L998 127L1001 126L1004 125L1007 124L1010 123L1013 122L1016 122L1019 121L1022 120L1025 120L1028 119L1031 119L1034 119L1037 118L1040 118L1043 118L1046 118L1049 117L1052 117L1055 117L1058 117L1061 116L1064 116L1067 116L1070 115L1073 115L1076 114L1079 113L1082 113V213H857v-3L812 180.49919995894012l66 -5 -44 -2 62 -5 -42 -3 -20 -6 33 -1 -10 -3Z"/></g><g fill="#222e42"><use href="#pine" transform="translate(20 87) scale(1.07)"/><use href="#pine" transform="translate(24 107) scale(0.52)"/><use href="#pine" transform="translate(28 108) scale(0.50)"/><use href="#pine" transform="translate(32 117) scale(0.26)"/><use href="#pine" transform="translate(36 97) scale(0.83)"/><use href="#pine" transform="translate(40 100) scale(0.75)"/><use href="#pine" transform="translate(44 114) scale(0.36)"/><use href="#pine" transform="translate(48 104) scale(0.63)"/><use href="#pine" transform="translate(52 87) scale(1.09)"/><use href="#pine" transform="translate(56 93) scale(0.93)"/><use href="#pine" transform="translate(60 97) scale(0.81)"/><use href="#pine" transform="translate(64 115) scale(0.29)"/><use href="#pine" transform="translate(68 108) scale(0.45)"/><use href="#pine" transform="translate(72 113) scale(0.30)"/><use href="#pine" transform="translate(76 100) scale(0.65)"/><use href="#pine" transform="translate(80 93) scale(0.84)"/><use href="#pine" transform="translate(84 96) scale(0.75)"/><use href="#pine" transform="translate(88 114) scale(0.23)"/><use href="#pine" transform="translate(92 101) scale(0.60)"/><use href="#pine" transform="translate(96 102) scale(0.58)"/><use href="#pine" transform="translate(100 115) scale(0.22)"/><use href="#pine" transform="translate(104 95) scale(0.78)"/><use href="#pine" transform="translate(108 95) scale(0.77)"/><use href="#pine" transform="translate(112 109) scale(0.41)"/><use href="#pine" transform="translate(116 94) scale(0.83)"/><use href="#pine" transform="translate(120 101) scale(0.67)"/><use href="#pine" transform="translate(124 117) scale(0.24)"/><use href="#pine" transform="translate(128 109) scale(0.50)"/><use href="#pine" transform="translate(132 111) scale(0.47)"/><use href="#pine" transform="translate(136 110) scale(0.52)"/><use href="#pine" transform="translate(140 112) scale(0.48)"/><use href="#pine" transform="translate(144 101) scale(0.81)"/><use href="#pine" transform="translate(148 103) scale(0.79)"/><use href="#pine" transform="translate(152 118) scale(0.40)"/><use href="#pine" transform="translate(156 100) scale(0.90)"/><use href="#pine" transform="translate(160 125) scale(0.22)"/><use href="#pine" transform="translate(164 122) scale(0.31)"/><use href="#pine" transform="translate(168 124) scale(0.28)"/><use href="#pine" transform="translate(172 101) scale(0.93)"/><use href="#pine" transform="translate(176 123) scale(0.32)"/><use href="#pine" transform="translate(180 100) scale(0.95)"/><use href="#pine" transform="translate(184 103) scale(0.86)"/><use href="#pine" transform="translate(188 97) scale(1.03)"/><use href="#pine" transform="translate(192 118) scale(0.43)"/><use href="#pine" transform="translate(196 115) scale(0.50)"/><use href="#pine" transform="translate(200 120) scale(0.36)"/><use href="#pine" transform="translate(204 117) scale(0.43)"/><use href="#pine" transform="translate(208 111) scale(0.58)"/><use href="#pine" transform="translate(212 102) scale(0.82)"/><use href="#pine" transform="translate(216 98) scale(0.92)"/><use href="#pine" transform="translate(220 110) scale(0.58)"/><use href="#pine" transform="translate(224 118) scale(0.34)"/><use href="#pine" transform="translate(228 107) scale(0.65)"/><use href="#pine" transform="translate(232 114) scale(0.45)"/><use href="#pine" transform="translate(236 109) scale(0.59)"/><use href="#pine" transform="translate(240 122) scale(0.23)"/><use href="#pine" transform="translate(244 100) scale(0.85)"/><use href="#pine" transform="translate(248 116) scale(0.41)"/><use href="#pine" transform="translate(252 123) scale(0.24)"/><use href="#pine" transform="translate(256 108) scale(0.68)"/><use href="#pine" transform="translate(260 105) scale(0.77)"/><use href="#pine" transform="translate(264 102) scale(0.89)"/><use href="#pine" transform="translate(268 100) scale(0.96)"/><use href="#pine" transform="translate(272 99) scale(1.02)"/><use href="#pine" transform="translate(276 119) scale(0.50)"/><use href="#pine" transform="translate(280 103) scale(0.96)"/><use href="#pine" transform="translate(284 124) scale(0.42)"/><use href="#pine" transform="translate(288 115) scale(0.67)"/><use href="#pine" transform="translate(292 106) scale(0.95)"/><use href="#pine" transform="translate(296 129) scale(0.32)"/><use href="#pine" transform="translate(300 126) scale(0.43)"/><use href="#pine" transform="translate(304 129) scale(0.35)"/><use href="#pine" transform="translate(308 117) scale(0.70)"/><use href="#pine" transform="translate(312 113) scale(0.80)"/><use href="#pine" transform="translate(316 105) scale(1.03)"/><use href="#pine" transform="translate(320 111) scale(0.86)"/><use href="#pine" transform="translate(324 108) scale(0.95)"/><use href="#pine" transform="translate(328 129) scale(0.33)"/><use href="#pine" transform="translate(332 122) scale(0.52)"/><use href="#pine" transform="translate(336 132) scale(0.23)"/><use href="#pine" transform="translate(340 128) scale(0.33)"/><use href="#pine" transform="translate(344 119) scale(0.57)"/><use href="#pine" transform="translate(348 106) scale(0.93)"/><use href="#pine" transform="translate(352 115) scale(0.65)"/><use href="#pine" transform="translate(356 113) scale(0.69)"/><use href="#pine" transform="translate(360 125) scale(0.37)"/><use href="#pine" transform="translate(364 128) scale(0.28)"/><use href="#pine" transform="translate(368 115) scale(0.62)"/><use href="#pine" transform="translate(372 121) scale(0.45)"/><use href="#pine" transform="translate(376 99) scale(1.07)"/><use href="#pine" transform="translate(380 122) scale(0.45)"/><use href="#pine" transform="translate(384 108) scale(0.84)"/><use href="#pine" transform="translate(388 108) scale(0.86)"/><use href="#pine" transform="translate(392 121) scale(0.51)"/><use href="#pine" transform="translate(396 125) scale(0.42)"/><use href="#pine" transform="translate(400 113) scale(0.79)"/><use href="#pine" transform="translate(404 106) scale(1.01)"/><use href="#pine" transform="translate(408 122) scale(0.58)"/><use href="#pine" transform="translate(412 106) scale(1.06)"/><use href="#pine" transform="translate(416 136) scale(0.25)"/><use href="#pine" transform="translate(420 126) scale(0.54)"/><use href="#pine" transform="translate(424 137) scale(0.27)"/><use href="#pine" transform="translate(428 127) scale(0.57)"/><use href="#pine" transform="translate(432 116) scale(0.89)"/><use href="#pine" transform="translate(436 115) scale(0.94)"/><use href="#pine" transform="translate(440 118) scale(0.88)"/><use href="#pine" transform="translate(444 120) scale(0.82)"/><use href="#pine" transform="translate(448 120) scale(0.81)"/><use href="#pine" transform="translate(452 133) scale(0.46)"/><use href="#pine" transform="translate(456 135) scale(0.41)"/><use href="#pine" transform="translate(460 138) scale(0.31)"/><use href="#pine" transform="translate(464 131) scale(0.51)"/><use href="#pine" transform="translate(468 122) scale(0.73)"/><use href="#pine" transform="translate(472 129) scale(0.52)"/><use href="#pine" transform="translate(476 124) scale(0.64)"/><use href="#pine" transform="translate(480 134) scale(0.36)"/><use href="#pine" transform="translate(484 115) scale(0.87)"/><use href="#pine" transform="translate(488 136) scale(0.29)"/><use href="#pine" transform="translate(492 136) scale(0.27)"/><use href="#pine" transform="translate(496 116) scale(0.83)"/><use href="#pine" transform="translate(500 113) scale(0.88)"/><use href="#pine" transform="translate(504 112) scale(0.92)"/><use href="#pine" transform="translate(508 134) scale(0.30)"/><use href="#pine" transform="translate(512 137) scale(0.24)"/><use href="#pine" transform="translate(516 118) scale(0.77)"/><use href="#pine" transform="translate(520 124) scale(0.62)"/><use href="#pine" transform="translate(524 135) scale(0.32)"/><use href="#pine" transform="translate(528 114) scale(0.91)"/><use href="#pine" transform="translate(532 113) scale(0.96)"/><use href="#pine" transform="translate(536 119) scale(0.83)"/><use href="#pine" transform="translate(540 115) scale(0.96)"/><use href="#pine" transform="translate(544 117) scale(0.94)"/><use href="#pine" transform="translate(548 113) scale(1.07)"/><use href="#pine" transform="translate(552 125) scale(0.75)"/><use href="#pine" transform="translate(556 129) scale(0.67)"/><use href="#pine" transform="translate(560 117) scale(1.02)"/><use href="#pine" transform="translate(564 133) scale(0.60)"/><use href="#pine" transform="translate(568 134) scale(0.60)"/><use href="#pine" transform="translate(572 143) scale(0.36)"/><use href="#pine" transform="translate(576 129) scale(0.77)"/><use href="#pine" transform="translate(580 135) scale(0.62)"/><use href="#pine" transform="translate(584 148) scale(0.26)"/><use href="#pine" transform="translate(588 131) scale(0.73)"/><use href="#pine" transform="translate(592 147) scale(0.28)"/><use href="#pine" transform="translate(596 133) scale(0.66)"/><use href="#pine" transform="translate(600 145) scale(0.31)"/><use href="#pine" transform="translate(604 132) scale(0.66)"/><use href="#pine" transform="translate(608 130) scale(0.72)"/><use href="#pine" transform="translate(612 131) scale(0.66)"/><use href="#pine" transform="translate(616 136) scale(0.52)"/><use href="#pine" transform="translate(620 139) scale(0.42)"/><use href="#pine" transform="translate(624 123) scale(0.85)"/><use href="#pine" transform="translate(628 132) scale(0.59)"/><use href="#pine" transform="translate(632 124) scale(0.80)"/><use href="#pine" transform="translate(636 116) scale(1.01)"/><use href="#pine" transform="translate(640 118) scale(0.95)"/><use href="#pine" transform="translate(644 137) scale(0.42)"/><use href="#pine" transform="translate(648 120) scale(0.90)"/><use href="#pine" transform="translate(652 140) scale(0.36)"/><use href="#pine" transform="translate(656 143) scale(0.29)"/><use href="#pine" transform="translate(660 133) scale(0.57)"/><use href="#pine" transform="translate(664 136) scale(0.52)"/><use href="#pine" transform="translate(668 144) scale(0.30)"/><use href="#pine" transform="translate(672 143) scale(0.36)"/><use href="#pine" transform="translate(676 136) scale(0.57)"/><use href="#pine" transform="translate(680 141) scale(0.47)"/><use href="#pine" transform="translate(684 138) scale(0.59)"/><use href="#pine" transform="translate(688 151) scale(0.24)"/><use href="#pine" transform="translate(692 142) scale(0.51)"/><use href="#pine" transform="translate(696 146) scale(0.43)"/><use href="#pine" transform="translate(700 157) scale(0.14)"/><use href="#pine" transform="translate(704 152) scale(0.29)"/><use href="#pine" transform="translate(708 157) scale(0.18)"/><use href="#pine" transform="translate(712 161) scale(0.09)"/><use href="#pine" transform="translate(716 152) scale(0.36)"/><use href="#pine" transform="translate(720 158) scale(0.17)"/><use href="#pine" transform="translate(724 155) scale(0.27)"/><use href="#pine" transform="translate(728 161) scale(0.10)"/><use href="#pine" transform="translate(732 156) scale(0.22)"/><use href="#pine" transform="translate(736 158) scale(0.17)"/><use href="#pine" transform="translate(740 161) scale(0.07)"/><use href="#pine" transform="translate(744 159) scale(0.13)"/><use href="#pine" transform="translate(748 159) scale(0.10)"/><use href="#pine" transform="translate(752 160) scale(0.06)"/><use href="#pine" transform="translate(756 161) scale(0.02)"/><use href="#pine" transform="translate(760 161) scale(0.00)"/><path d="M-18 213L20 125L24 126L28 126L32 127L36 127L40 127L44 127L48 127L52 127L56 126L60 126L64 125L68 125L72 124L76 124L80 123L84 123L88 123L92 123L96 122L100 123L104 123L108 123L112 124L116 124L120 125L124 126L128 127L132 127L136 128L140 129L144 130L148 131L152 132L156 133L160 133L164 134L168 134L172 134L176 135L180 135L184 134L188 134L192 134L196 133L200 133L204 132L208 132L212 131L216 131L220 131L224 130L228 130L232 130L236 130L240 130L244 131L248 131L252 132L256 132L260 133L264 134L268 135L272 136L276 137L280 138L284 139L288 139L292 140L296 141L300 141L304 142L308 142L312 142L316 142L320 142L324 142L328 141L332 141L336 140L340 140L344 139L348 139L352 138L356 138L360 138L364 138L368 137L372 138L376 138L380 138L384 138L388 139L392 140L396 140L400 141L404 142L408 143L412 144L416 145L420 146L424 147L428 148L432 148L436 149L440 149L444 149L448 150L452 150L456 149L460 149L464 149L468 149L472 148L476 148L480 147L484 147L488 146L492 146L496 145L500 145L504 145L508 145L512 145L516 145L520 146L524 146L528 147L532 148L536 149L540 150L544 150L548 151L552 152L556 153L560 154L564 155L568 156L572 156L576 157L580 157L584 157L588 157L592 157L596 157L600 156L604 156L608 156L612 155L616 155L620 154L624 154L628 153L632 153L636 153L640 153L644 153L648 153L652 153L656 153L660 154L664 154L668 155L672 156L676 157L680 158L684 159L688 160L692 161L696 162L700 162L704 163L708 164L712 164L716 164L720 165L724 165L728 165L732 164L736 164L740 164L744 163L748 163L752 162L756 162L760 161l13 3 -48 4 38 3 -84 5 38 3 -4 12V213Z"/></g><g fill="#1b2b40"><use href="#pine" transform="translate(899 170) scale(0.00)"/><use href="#pine" transform="translate(903 168) scale(0.02)"/><use href="#pine" transform="translate(907 167) scale(0.03)"/><use href="#pine" transform="translate(911 165) scale(0.06)"/><use href="#pine" transform="translate(915 163) scale(0.08)"/><use href="#pine" transform="translate(919 164) scale(0.05)"/><use href="#pine" transform="translate(923 161) scale(0.11)"/><use href="#pine" transform="translate(927 160) scale(0.10)"/><use href="#pine" transform="translate(931 156) scale(0.21)"/><use href="#pine" transform="translate(935 155) scale(0.21)"/><use href="#pine" transform="translate(939 155) scale(0.20)"/><use href="#pine" transform="translate(943 151) scale(0.28)"/><use href="#pine" transform="translate(947 150) scale(0.29)"/><use href="#pine" transform="translate(951 152) scale(0.20)"/><use href="#pine" transform="translate(955 151) scale(0.21)"/><use href="#pine" transform="translate(959 144) scale(0.41)"/><use href="#pine" transform="translate(963 144) scale(0.38)"/><use href="#pine" transform="translate(967 143) scale(0.37)"/><use href="#pine" transform="translate(971 141) scale(0.41)"/><use href="#pine" transform="translate(975 150) scale(0.12)"/><use href="#pine" transform="translate(979 139) scale(0.42)"/><use href="#pine" transform="translate(983 142) scale(0.30)"/><use href="#pine" transform="translate(987 147) scale(0.15)"/><use href="#pine" transform="translate(991 133) scale(0.49)"/><use href="#pine" transform="translate(995 143) scale(0.20)"/><use href="#pine" transform="translate(999 131) scale(0.48)"/><use href="#pine" transform="translate(1003 127) scale(0.56)"/><use href="#pine" transform="translate(1007 129) scale(0.49)"/><use href="#pine" transform="translate(1011 122) scale(0.64)"/><use href="#pine" transform="translate(1015 115) scale(0.80)"/><use href="#pine" transform="translate(1019 120) scale(0.62)"/><use href="#pine" transform="translate(1023 113) scale(0.76)"/><use href="#pine" transform="translate(1027 132) scale(0.22)"/><use href="#pine" transform="translate(1031 111) scale(0.75)"/><use href="#pine" transform="translate(1035 114) scale(0.65)"/><use href="#pine" transform="translate(1039 110) scale(0.71)"/><use href="#pine" transform="translate(1043 123) scale(0.31)"/><use href="#pine" transform="translate(1047 109) scale(0.69)"/><use href="#pine" transform="translate(1051 121) scale(0.32)"/><use href="#pine" transform="translate(1055 100) scale(0.87)"/><use href="#pine" transform="translate(1059 113) scale(0.47)"/><use href="#pine" transform="translate(1063 102) scale(0.75)"/><use href="#pine" transform="translate(1067 108) scale(0.55)"/><use href="#pine" transform="translate(1071 93) scale(0.94)"/><use href="#pine" transform="translate(1075 96) scale(0.85)"/><use href="#pine" transform="translate(1079 115) scale(0.31)"/><use href="#pine" transform="translate(1083 77) scale(1.33)"/><path d="M899 213L899 170L903 169L907 168L911 167L915 166L919 165L923 165L927 164L931 163L935 162L939 162L943 161L947 160L951 160L955 159L959 158L963 157L967 157L971 156L975 155L979 154L983 153L987 152L991 151L995 150L999 149L1003 147L1007 146L1011 145L1015 143L1019 142L1023 141L1027 140L1031 138L1035 137L1039 136L1043 134L1047 133L1051 132L1055 131L1059 130L1063 129L1067 128L1071 127L1075 126L1079 126L1083 125V213H899v-3L854 195.0282632932076l66 -5 -44 -2 62 -5 -42 -3 -20 -6 33 -1 -10 -3Z"/></g><g fill="#101e31"><use href="#pine" transform="translate(240 105) scale(1.15)"/><use href="#pine" transform="translate(246 85) scale(1.76)"/><use href="#pine" transform="translate(252 106) scale(1.22)"/><use href="#pine" transform="translate(258 108) scale(1.22)"/><use href="#pine" transform="translate(264 125) scale(0.79)"/><use href="#pine" transform="translate(270 78) scale(2.13)"/><use href="#pine" transform="translate(276 130) scale(0.74)"/><use href="#pine" transform="translate(282 49) scale(3.02)"/><use href="#pine" transform="translate(288 129) scale(0.82)"/><use href="#pine" transform="translate(294 99) scale(1.66)"/><use href="#pine" transform="translate(300 73) scale(2.42)"/><use href="#pine" transform="translate(306 101) scale(1.66)"/><use href="#pine" transform="translate(312 126) scale(0.97)"/><use href="#pine" transform="translate(318 126) scale(0.96)"/><use href="#pine" transform="translate(324 67) scale(2.61)"/><use href="#pine" transform="translate(330 93) scale(1.89)"/><use href="#pine" transform="translate(336 81) scale(2.20)"/><use href="#pine" transform="translate(342 94) scale(1.83)"/><use href="#pine" transform="translate(348 87) scale(2.00)"/><use href="#pine" transform="translate(354 43) scale(3.22)"/><use href="#pine" transform="translate(360 72) scale(2.39)"/><use href="#pine" transform="translate(366 106) scale(1.44)"/><use href="#pine" transform="translate(372 99) scale(1.59)"/><use href="#pine" transform="translate(378 52) scale(2.88)"/><use href="#pine" transform="translate(384 80) scale(2.09)"/><use href="#pine" transform="translate(390 53) scale(2.84)"/><use href="#pine" transform="translate(396 77) scale(2.14)"/><use href="#pine" transform="translate(402 99) scale(1.53)"/><use href="#pine" transform="translate(408 62) scale(2.56)"/><use href="#pine" transform="translate(414 39) scale(3.22)"/><use href="#pine" transform="translate(420 119) scale(0.99)"/><use href="#pine" transform="translate(426 75) scale(2.23)"/><use href="#pine" transform="translate(432 110) scale(1.29)"/><use href="#pine" transform="translate(438 129) scale(0.78)"/><use href="#pine" transform="translate(444 94) scale(1.77)"/><use href="#pine" transform="translate(450 48) scale(3.10)"/><use href="#pine" transform="translate(456 66) scale(2.64)"/><use href="#pine" transform="translate(462 85) scale(2.15)"/><use href="#pine" transform="translate(468 59) scale(2.92)"/><use href="#pine" transform="translate(474 71) scale(2.63)"/><use href="#pine" transform="translate(480 123) scale(1.25)"/><use href="#pine" transform="translate(486 93) scale(2.12)"/><use href="#pine" transform="translate(492 107) scale(1.79)"/><use href="#pine" transform="translate(498 128) scale(1.24)"/><use href="#pine" transform="translate(504 129) scale(1.27)"/><use href="#pine" transform="translate(510 125) scale(1.42)"/><use href="#pine" transform="translate(516 112) scale(1.82)"/><use href="#pine" transform="translate(522 97) scale(2.26)"/><use href="#pine" transform="translate(528 96) scale(2.33)"/><use href="#pine" transform="translate(534 158) scale(0.63)"/><use href="#pine" transform="translate(540 136) scale(1.26)"/><use href="#pine" transform="translate(546 130) scale(1.45)"/><use href="#pine" transform="translate(552 163) scale(0.55)"/><use href="#pine" transform="translate(558 119) scale(1.78)"/><use href="#pine" transform="translate(564 119) scale(1.77)"/><use href="#pine" transform="translate(570 155) scale(0.75)"/><use href="#pine" transform="translate(576 170) scale(0.33)"/><use href="#pine" transform="translate(582 160) scale(0.61)"/><use href="#pine" transform="translate(588 165) scale(0.45)"/><use href="#pine" transform="translate(594 162) scale(0.52)"/><use href="#pine" transform="translate(600 143) scale(1.02)"/><use href="#pine" transform="translate(606 168) scale(0.31)"/><use href="#pine" transform="translate(612 162) scale(0.47)"/><use href="#pine" transform="translate(618 150) scale(0.77)"/><use href="#pine" transform="translate(624 151) scale(0.71)"/><use href="#pine" transform="translate(630 146) scale(0.84)"/><use href="#pine" transform="translate(636 155) scale(0.60)"/><use href="#pine" transform="translate(642 165) scale(0.30)"/><use href="#pine" transform="translate(648 170) scale(0.17)"/><use href="#pine" transform="translate(654 171) scale(0.14)"/><use href="#pine" transform="translate(660 166) scale(0.29)"/><use href="#pine" transform="translate(666 173) scale(0.10)"/><use href="#pine" transform="translate(672 172) scale(0.15)"/><use href="#pine" transform="translate(678 176) scale(0.08)"/><use href="#pine" transform="translate(684 177) scale(0.08)"/><path d="M202 213L240 146L246 148L252 150L258 152L264 153L270 155L276 156L282 157L288 158L294 159L300 160L306 160L312 161L318 161L324 161L330 161L336 160L342 160L348 159L354 159L360 158L366 157L372 157L378 156L384 155L390 155L396 155L402 154L408 154L414 154L420 155L426 155L432 156L438 157L444 158L450 159L456 161L462 162L468 164L474 166L480 168L486 169L492 171L498 173L504 174L510 176L516 177L522 179L528 180L534 181L540 182L546 182L552 182L558 183L564 183L570 183L576 182L582 182L588 181L594 181L600 180L606 179L612 178L618 178L624 177L630 177L636 176L642 176L648 176L654 176L660 176L666 177L672 178L678 179L684 180l13 3 -48 4 38 3 -84 5 38 3 -4 12V213Z"/></g><g fill="#101d2e"><use href="#pine" transform="translate(920 196) scale(0.00)"/><use href="#pine" transform="translate(927 191) scale(0.06)"/><use href="#pine" transform="translate(934 183) scale(0.22)"/><use href="#pine" transform="translate(941 185) scale(0.11)"/><use href="#pine" transform="translate(948 176) scale(0.28)"/><use href="#pine" transform="translate(955 162) scale(0.61)"/><use href="#pine" transform="translate(962 157) scale(0.69)"/><use href="#pine" transform="translate(969 160) scale(0.57)"/><use href="#pine" transform="translate(976 164) scale(0.43)"/><use href="#pine" transform="translate(983 147) scale(0.87)"/><use href="#pine" transform="translate(990 143) scale(0.97)"/><use href="#pine" transform="translate(997 139) scale(1.08)"/><use href="#pine" transform="translate(1004 147) scale(0.87)"/><use href="#pine" transform="translate(1011 132) scale(1.29)"/><use href="#pine" transform="translate(1018 138) scale(1.12)"/><use href="#pine" transform="translate(1025 145) scale(0.92)"/><use href="#pine" transform="translate(1032 139) scale(1.09)"/><use href="#pine" transform="translate(1039 105) scale(1.99)"/><use href="#pine" transform="translate(1046 136) scale(1.11)"/><use href="#pine" transform="translate(1053 115) scale(1.62)"/><use href="#pine" transform="translate(1060 139) scale(0.90)"/><use href="#pine" transform="translate(1067 81) scale(2.45)"/><use href="#pine" transform="translate(1074 143) scale(0.66)"/><use href="#pine" transform="translate(1081 74) scale(2.50)"/><use href="#pine" transform="translate(1088 60) scale(2.84)"/><path d="M920 213L920 196L927 194L934 191L941 189L948 186L955 184L962 182L969 180L976 179L983 178L990 178L997 178L1004 178L1011 179L1018 179L1025 179L1032 178L1039 177L1046 175L1053 173L1060 171L1067 169L1074 166L1081 164L1088 162V213H920v-3L875 220.60715339059524l66 -5 -44 -2 62 -5 -42 -3 -20 -6 33 -1 -10 -3Z"/></g><path fill="#101d2e" d="M0 109L460 177Q555 179 713 193L829 201 900 196 1090 162V210H0Z"/><g fill="#0d192a"><use href="#pine" transform="translate(525 68) scale(3.65)"/><use href="#pine" transform="translate(557 98) scale(2.8)"/><use href="#pine" transform="translate(1004 48) scale(4.35)"/><use href="#pine" transform="translate(1040 18) scale(4.7)"/></g><path fill="url(#shade)" d="M0 0h1080v210H0z"/></svg>`);
+      fs.writeFileSync("/app/public/icons/koti.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a8bdcd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path stroke="#ffb479" d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM8 13h8m-8 4h8"/></svg>`);
+      fs.writeFileSync("/app/public/icons/lan.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a8bdcd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><g stroke="#92d7ef"><rect x="8" y="2.5" width="8" height="6" rx="1"/><rect x="2" y="15.5" width="8" height="6" rx="1"/><rect x="14" y="15.5" width="8" height="6" rx="1"/><path d="M12 8.5V12m-6 3.5V12h12v3.5"/></g></svg>`);
+      fs.writeFileSync("/app/public/icons/mem.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a8bdcd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="12" rx="2"/><path d="M6 17v3m4-3v3m4-3v3m4-3v3M7 9v4m5-4v4m5-4v4"/></svg>`);
+      fs.writeFileSync("/app/public/icons/portainer.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a8bdcd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><g stroke="#90bfff"><rect x="3" y="12" width="18" height="9" rx="1.5"/><path d="M3 12 12 6l9 6M12 6V2M7.5 15v3m4.5-3v3m4.5-3v3"/></g></svg>`);
+      fs.writeFileSync("/app/public/icons/router.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a8bdcd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><g stroke="#f6b785"><path d="M7 6q5-4 10 0M9.5 9q2.5-2 5 0M12 12h.01"/><rect x="2" y="15" width="20" height="6" rx="1.5"/><path d="M6 18h1m3 0h1"/></g></svg>`);
+      fs.writeFileSync("/app/public/icons/smartbox.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#c3b4ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8M2 4a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v3H2z"/><path d="M12 10c-1.6 2-3 3.5-3 5a3 3 0 0 0 6 0c0-1.5-1.4-3-3-5Z"/></svg>
+      `);
+      fs.writeFileSync("/app/public/icons/tailscale.svg",`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a8bdcd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><g fill="#c6bcff" stroke="none"><circle cx="5" cy="5" r="2.4" opacity="0.35"/><circle cx="12" cy="5" r="2.4" opacity="0.35"/><circle cx="19" cy="5" r="2.4" opacity="0.35"/><circle cx="5" cy="12" r="2.4" opacity="1"/><circle cx="12" cy="12" r="2.4" opacity="1"/><circle cx="19" cy="12" r="2.4" opacity="1"/><circle cx="5" cy="19" r="2.4" opacity="0.35"/><circle cx="12" cy="19" r="2.4" opacity="1"/><circle cx="19" cy="19" r="2.4" opacity="0.35"/></g></svg>`);
+      require('/app/server.js');
+  mittari:
+    image: ghcr.io/gethomepage/homepage:v2.11.0
+    entrypoint:
+    - node
+    - --input-type=module
+    - -e
+    user: 1000:1000
+    restart: unless-stopped
+    environment:
+      TS_IP: 100.78.83.5
+      TZ: Europe/Helsinki
+      SMARTBOX_URL: ${SMARTBOX_URL:-}
+      SMARTBOX_RH_LIMIT: ${SMARTBOX_RH_LIMIT:-}
+      ADGUARD_DNS: 192.168.20.10
+    volumes:
+    - tilamittaus:/levy:ro
+    - /proc/stat:/host/stat:ro
+    - /proc/meminfo:/host/meminfo:ro
+    - /proc/uptime:/host/uptime:ro
+    read_only: true
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    healthcheck:
+      test:
+      - CMD
+      - node
+      - -e
+      - fetch('http://127.0.0.1:8765/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 60s
+      timeout: 5s
+    logging: *id001
+    command:
+    - |
+      // Rajattu vain kiinteisiin lukutoimintoihin. Ei Docker-socketia eikä käyttäjän URL-parametreja.
+      import http from 'node:http';
+      import https from 'node:https';
+      import { Resolver } from 'node:dns/promises';
+      import { readFileSync, statfsSync } from 'node:fs';
+      import { isIPv4 } from 'node:net';
+
+      const ts = process.env.TS_IP;
+      const adh = process.env.ADGUARD_DNS;
+      const num = (n, dec = 0) => n.toLocaleString('fi-FI', {maximumFractionDigits: dec});
+      const pct = n => num(Math.max(0, Math.min(100,n)),1)+' %';
+      const size = n => num(n/2**30, n<10*2**30 ? 2 : 1);
+      const time = () => new Date().toLocaleTimeString('fi-FI',{hour12:false,timeZone:'Europe/Helsinki'}).replaceAll('.',':');
+      const wait = ms => new Promise(resolve=>setTimeout(resolve,ms));
+      const text = f => readFileSync(f,'utf8');
+      const readCPU = path => {
+        const stat = text(path+'/stat');
+        const ticks=stat.split('\n')[0].trim().split(/\s+/).slice(1,9).map(Number);
+        return {all:ticks.reduce((a,b)=>a+b,0),idle:ticks[3]+ticks[4],n:(stat.match(/^cpu\d+ /gm)||[]).length};
+      };
+      export function hostValues(start,end,meminfo,disk,seconds){
+        const mem = k => Number(meminfo.match(new RegExp('^'+k+':\\s+(\\d+)','m'))?.[1])*1024;
+        const total=mem('MemTotal'), used=total-mem('MemAvailable');
+        const delta=end.all-start.all;
+        const cpu=delta>0 ? pct(100*(1-(end.idle-start.idle)/delta)) : '–';
+        const d=Math.floor(seconds/86400), h=Math.floor(seconds/3600)%24, m=Math.floor(seconds/60)%60;
+        const usedDisk=(disk.blocks - disk.bfree)*disk.bsize;
+        const available=disk.bavail*disk.bsize;
+        return {
+          cpu: cpu+'|'+end.n+' säiettä',
+          mem: total>0 && used>=0 ? pct(used*100/total)+'|'+size(used)+' / '+size(total)+' GiB' : '–|Ei tietoa',
+          disk: usedDisk+available>0 ? pct(100*usedDisk/(usedDisk+available))+'|'+size(available)+' GiB vapaana' : '–|Ei tietoa',
+          up: (d? d+' pv '+h+' h': h+' h '+m+' min')+'|'+time()
+        };
+      }
+      export async function host(path='/host',mount='/levy'){
+        const start=readCPU(path);
+        await wait(450);
+        return hostValues(start,readCPU(path),text(path+'/meminfo'),statfsSync(mount),parseFloat(text(path+'/uptime')));
+      }
+
+      // Ei uudelleenohjauksia eikä vastauksen välittämistä sellaisenaan.
+      // Portainer käyttää itse allekirjoitettua varmennetta. Kutsuun ei lähetetä tunnuksia.
+      function probe(path){
+        const portainer=path==='/api/system/status';
+        const opts={hostname:ts,port:portainer?9443:8081,path,agent:false,
+          signal:AbortSignal.timeout(2800),headers:{Accept:'application/json'}};
+        if(portainer)opts.rejectUnauthorized=false;
+        return new Promise(resolve=>{
+          const finish=()=>resolve({code:0});
+          const req=(portainer?https:http).get(opts,res=>{
+            const code=res.statusCode, pieces=[];
+            let length=0;
+            res.on('error',finish);
+            if(code!==200 || path==='/'){res.resume();resolve({code});return;}
+            res.on('data',chunk=>{
+              length+=chunk.length;
+              if(length>2*1024*1024){res.destroy();finish();}else pieces.push(chunk);
+            });
+            res.on('end',()=>{
+              try{resolve({code,data:JSON.parse(Buffer.concat(pieces).toString())});}
+              catch{resolve({code});}
+            });
+          });
+          req.on('error',finish);
+        });
+      }
+      async function lookup(name){
+        const resolver=new Resolver({timeout:1800,tries:1});
+        resolver.setServers([adh]);
+        try{return await resolver.resolve4(name);}
+        catch(e){return e.code==='ENOTFOUND'?'NXDOMAIN':null;}
+      }
+      function cached(ms,fn){
+        let pending,until=0;
+        return ()=>{
+          if(!pending || Date.now()>until){
+            until=Date.now()+ms;pending=Promise.resolve().then(fn).catch(e=>{until=0;throw e;});
+          }
+          return pending;
+        };
+      }
+      const testAd=cached(300000,()=>lookup('doubleclick.net'));
+      export function adValues(result,elapsed,answers,adTest){
+        const ok=Array.isArray(answers)&&answers.some(a=>isIPv4(a)&&a!=='0.0.0.0'&&!a.startsWith('127.'));
+        const state=ok?'DNS vastaa':'DNS-virhe';
+        const httpStatus=(result.code>=200&&result.code<400)||[401,403].includes(result.code)?'Vastaa':'Ei vastaa';
+        const blocked=Array.isArray(adTest)&&adTest.some(v=>v==='0.0.0.0'||v==='127.0.0.1');
+        return {state,a:(ok?elapsed+' ms':'–')+'|DNS-viive',
+          b:(blocked?'Estetty':Array.isArray(adTest)?'Sallittu':adTest==='NXDOMAIN'?'NXDOMAIN':'–')+'|doubleclick.net',
+          c:httpStatus+'|Hallinta'};
+      }
+      async function adguard(){
+        const t=performance.now(),task=probe('/'),adTest=testAd();
+        const addr=await lookup('example.com');
+        const elapsed=Math.round(performance.now()-t);
+        return adValues(await task,elapsed,addr,await adTest);
+      }
+      export function portValues(result,elapsed){
+        const v=result.data?.Version??result.data?.version;
+        const ok=result.code===200 && typeof v==='string' && /^[0-9][0-9A-Za-z._+-]{0,28}$$/.test(v);
+        return {state:ok?'API vastaa':result.code?'Tarkista palvelu':'Ei vastaa',
+          version:ok?v:'–',latency:ok?elapsed+' ms':'–'};
+      }
+      async function portainer(){
+        const t=performance.now(),result=await probe('/api/system/status');
+        return portValues(result,Math.round(performance.now()-t));
+      }
+      // Smartbox lukee vain palvelimen ylläpitäjän määrittämää mittausosoitetta.
+      // Esimerkki GET-vastauksesta: {"humidity":23.1,"temperature":22.4,"timestamp":"2026-12-29T05:10:00+02:00"}
+      const minute = 60000;
+      export function parseSmart(data,now){
+        if(!data || typeof data!=='object')return null;
+        const rh=data.humidity, temp=data.temperature??null;
+        if(!Number.isFinite(rh)||rh<0||rh>100)return null;
+        if(temp!==null && (!Number.isFinite(temp)||temp< -100||temp>150))return null;
+        const stamp=data.timestamp??data.measured_at??data.created_at;
+        let at=null;
+        if(stamp!=null){
+          if(typeof stamp==='number')at=stamp<1e11?stamp*1000:stamp;
+          else if(typeof stamp==='string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$$/i.test(stamp))at=Date.parse(stamp);
+          if(!Number.isFinite(at)||at<0||at>now+minute)return null;
+        }
+        return {rh,temp,at};
+      }
+      export function smartHistory(limit=null){
+        const bins=new Map();
+        let last=null,phase='waiting';
+        function ingest(data,now=Date.now()){
+          const s=parseSmart(data,now);
+          if(!s){phase='invalid';return;}
+          if(s.at!=null && last?.at!=null && s.at<last.at){phase='backwards';return;}
+          last=s; phase='ready';
+          if(s.at!=null)bins.set(Math.floor(s.at/minute),s);
+          for(const [key,record] of bins)if(record.at<now-60*minute)bins.delete(key);
+        }
+        function snapshot(now=Date.now()){
+          const age=last?.at!=null?Math.max(0,Math.floor((now-last.at)/1000)):null;
+          let state=phase;
+          if(state==='ready'){
+            state=age===null?'undated':age>=300?'stale':limit!==null && last.rh>limit?'high':'fresh';
+          }
+          const trend=Array.from(bins.values()).filter(v=>v.at>=now-60*minute)
+            .map(v=>[Math.max(0,Math.round((now-v.at)/1000)),Math.round(v.rh*100)/100]);
+          return {state,limit,age,rh:last?.rh??null,temp:last?.temp??null,trend};
+        }
+        return {ingest,snapshot,fail:kind=>{phase=kind;}};
+      }
+      export async function smartRead(url,history){
+        try{
+          const res=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store',
+             redirect:'error',signal:AbortSignal.timeout(3500)});
+          if(res.status===204){history.fail('waiting');return;}
+          if(!res.ok){
+            await res.body?.cancel();
+            history.fail([401,403].includes(res.status)?'auth':'offline');
+            return;
+          }
+          const chunks=[];
+          let size=0;
+          for await(const part of res.body){
+            size+=part.byteLength;
+            if(size>16384){history.fail('invalid');return;}
+            chunks.push(part);
+          }
+          const payload=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          if(payload===null){history.fail('waiting');return;}
+          history.ingest(payload);
+        }catch(error){history.fail(error instanceof SyntaxError?'invalid':'offline');}
+      }
+      export function startSmartbox(raw='',rawLimit=''){
+        const disabled=state=>()=>({sample:JSON.stringify({state})});
+        if(!raw.trim())return disabled('disabled');
+        const limit=rawLimit.trim()===''?null:Number(rawLimit);
+        if(limit!==null&&(!Number.isFinite(limit)||limit<=0||limit>100))return disabled('config');
+        let url;
+        try{
+          url=new URL(raw);
+          if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.hash)return disabled('config');
+        }catch{return disabled('config');}
+        const history=smartHistory(limit);
+        const poll=()=>smartRead(url,history);
+        poll();
+        setInterval(poll,minute).unref();
+        return ()=>({sample:JSON.stringify(history.snapshot())});
+      }
+
+      export function serve(routes,addr='0.0.0.0'){
+        return http.createServer(async(req,res)=>{
+          res.setHeader('content-type','application/json; charset=utf-8');
+          res.setHeader('cache-control','no-store');
+          if(req.method!=='GET'||!Object.hasOwn(routes,req.url)){res.writeHead(404).end('{}');return;}
+          try{res.end(JSON.stringify(await routes[req.url]()));}
+          catch{res.writeHead(503).end('{"error":"Ei mittaustietoa"}');}
+        }).listen(8765,addr);
+      }
+      {
+        if(!isIPv4(ts)||!isIPv4(adh))throw Error('Puuttuva palvelinosoite');
+        const smartbox=startSmartbox(process.env.SMARTBOX_URL,process.env.SMARTBOX_RH_LIMIT);
+        serve({'/smartbox':smartbox,'/health':()=>({ok:true}),'/host':cached(4000,host),'/adguard':cached(25000,adguard),'/portainer':cached(15000,portainer)});
+      }
+volumes:
+  tilamittaus: {}
