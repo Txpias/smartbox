@@ -1,0 +1,120 @@
+@import "tailwindcss";
+@import "../styles/controls.css";
+@import "../styles/dashboard.css";
+@import "../styles/responsive.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --bg: #f5f7f9;
+    --panel: #fff;
+    --ink: #14222e;
+    --secondary: #374554;
+    --muted: #647284;
+    --line: #e2e8eb;
+    --soft: #f0f4f6;
+    --track: #e5ebee;
+    --accent: #047858;
+    --temperature: #08ad80;
+    --humidity: #4488ef;
+    --mint: #e0f8ef;
+    --sky-ink: #276bc9;
+    --sky-soft: #e9f2ff;
+    --gold-ink: #965300;
+    --gold-soft: #fff3d9;
+    --danger: #b83e46;
+    --danger-soft: #fff1f1;
+    --gap: 22px;
+    --card-pad: 24px;
+    --depth: 0 2px 3px #0e2d3604, 0 4px 12px #0e2d3603;
+  }
+  .dark {
+    --bg: #0c1319;
+    --panel: #131e27;
+    --ink: #edf5f8;
+    --secondary: #d3dee6;
+    --muted: #9cacba;
+    --line: #273640;
+    --soft: #1d2b37;
+    --track: #324350;
+    --accent: #52dfb6;
+    --temperature: #25d6a0;
+    --humidity: #669fff;
+    --mint: #113d35;
+    --sky-ink: #83bafa;
+    --sky-soft: #192f4a;
+    --gold-ink: #ffc469;
+    --gold-soft: #3a2a19;
+    --danger: #ff9499;
+    --danger-soft: #42232d;
+    --depth: none;
+  }
+}
+@theme inline {
+  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+  --color-canvas: var(--bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-secondary: var(--secondary);
+  --color-muted: var(--muted);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-track: var(--track);
+  --color-accent: var(--accent);
+  --color-temperature: var(--temperature);
+  --color-humidity: var(--humidity);
+  --color-mint: var(--mint);
+  --color-sky-ink: var(--sky-ink);
+  --color-sky-soft: var(--sky-soft);
+  --color-gold-ink: var(--gold-ink);
+  --color-gold-soft: var(--gold-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+}
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  button,
+  a {
+    transition:
+      background-color 0.16s,
+      color 0.16s,
+      border-color 0.16s,
+      box-shadow 0.16s;
+  }
+  :focus-visible {
+    outline: 3px solid var(--temperature);
+    outline-offset: 3px;
+  }
+  button:disabled:not(.legend, .swatch) {
+    cursor: default;
+    opacity: 0.5;
+  }
+  h1 {
+    font-weight: 690;
+    letter-spacing: -0.043em;
+    font-size: clamp(24px, 2.4vw, 31px);
+    line-height: 1.2;
+  }
+  ::selection {
+    background: #69e9be;
+    color: #0b352c;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}

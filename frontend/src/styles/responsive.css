@@ -1,0 +1,211 @@
+@layer components {
+  @media (max-width: 1100px) {
+    :root {
+      --gap: 16px;
+      --card-pad: 20px;
+    }
+    .shell {
+      width: calc(100% - 56px);
+    }
+    .metrics-grid {
+      grid-template-columns: minmax(0, 1.65fr) repeat(2, minmax(0, 1fr));
+    }
+    .hero-card,
+    .metric-card {
+      min-height: 205px;
+    }
+    .heading {
+      padding-block: 26px 20px;
+    }
+    .title {
+      font-size: 17px;
+    }
+    .segments button {
+      padding-inline: 10px;
+    }
+  }
+  @media (max-width: 940px) {
+    .metrics-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .hero-card {
+      grid-column: 1/-1;
+      min-height: 190px;
+    }
+    .device-render {
+      width: 255px;
+      right: 5%;
+    }
+    .metric-card {
+      min-height: 198px;
+      padding-bottom: 65px;
+    }
+    .details-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .history-card {
+      grid-column: 1/-1;
+    }
+    .light-card {
+      min-height: 310px;
+    }
+    .details-grid > section[aria-label="Tapahtumaloki"] {
+      grid-row: 3;
+      grid-column: 1/-1;
+    }
+  }
+  @media (max-width: 767px) {
+    :root {
+      --gap: 14px;
+      --card-pad: 18px;
+    }
+    .shell {
+      width: min(calc(100% - 32px), 610px);
+    }
+    .heading {
+      padding-block: 22px 18px;
+    }
+    .nav-item {
+      gap: 6px;
+      font-size: 13px;
+    }
+    .panel,
+    .hero-card {
+      border-radius: 17px;
+    }
+    .details-grid {
+      display: flex;
+      flex-direction: column;
+    }
+    .hero-card {
+      min-height: 186px;
+    }
+    .light-card {
+      min-height: 284px;
+    }
+    .light-controls {
+      gap: 22px;
+      padding-block: 19px 6px;
+    }
+    .swatch {
+      width: clamp(27px, 8.4vw, 37px);
+    }
+    .field {
+      font-size: 16px;
+    }
+    .history-card {
+      min-height: 315px;
+    }
+    .metric-card {
+      min-height: 175px;
+      padding: 15px 15px 57px;
+    }
+    .metric-number {
+      font-size: 34px;
+      margin: 12px 0 6px;
+    }
+    .chart-area {
+      margin-inline: -10px;
+    }
+    .device-render {
+      right: 1%;
+      width: min(52%, 232px);
+    }
+  }
+  @media (max-width: 520px) {
+    :root {
+      --gap: 12px;
+    }
+    .heading .icon-btn {
+      width: 34px;
+      height: 34px;
+    }
+    .heading {
+      gap: 10px;
+    }
+    .hero-card {
+      padding: 18px;
+      min-height: 184px;
+    }
+    .device-render {
+      width: 54%;
+      right: -2%;
+    }
+    .metric-card .badge-icon {
+      width: 29px;
+      height: 29px;
+      border-radius: 9px;
+    }
+    .metric-card .badge-icon svg {
+      width: 17px;
+    }
+    .metric-card .metric-title {
+      gap: 7px;
+      font-size: 13px;
+    }
+    .history-card .segments {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .history-card .segments button {
+      flex: 1;
+      padding-inline: 5px;
+    }
+    .legend {
+      font-size: 12px;
+    }
+    .chart-area {
+      min-height: 198px;
+    }
+    .chart-area .recharts-cartesian-axis-tick-value {
+      font-size: 10px;
+    }
+  }
+  @media (max-width: 370px) {
+    :root {
+      --card-pad: 14px;
+      --gap: 10px;
+    }
+    .shell {
+      width: calc(100% - 24px);
+    }
+    .nav-item {
+      font-size: 12px;
+      gap: 4px;
+    }
+    .nav-item svg {
+      width: 15px;
+    }
+    .metric-card {
+      padding: 12px 9px 52px;
+      min-height: 160px;
+    }
+    .metric-card .metric-title {
+      font-size: 12px;
+      gap: 4px;
+    }
+    .metric-card .badge-icon {
+      width: 23px;
+      height: 25px;
+    }
+    .metric-number {
+      font-size: 30px;
+    }
+    .trend {
+      gap: 3px;
+      font-size: 11px;
+    }
+    .hero-picker {
+      font-size: 19px;
+      gap: 4px;
+    }
+    .hero-card {
+      padding: 15px;
+      min-height: 173px;
+    }
+    .legend {
+      font-size: 11px;
+      gap: 4px;
+    }
+  }
+}

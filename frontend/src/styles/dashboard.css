@@ -1,0 +1,193 @@
+@layer components {
+  .dashboard-gap {
+    gap: var(--gap);
+  }
+  .metrics-grid,
+  .details-grid {
+    display: grid;
+    gap: var(--gap);
+  }
+  .metrics-grid {
+    grid-template-columns: minmax(0, 1.52fr) repeat(2, minmax(0, 1fr));
+  }
+  .details-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(330px, 1fr);
+  }
+  .hero-card,
+  .metric-card {
+    min-height: 218px;
+    position: relative;
+    overflow: hidden;
+    padding: var(--card-pad);
+  }
+  .hero-card {
+    isolation: isolate;
+    color: #fff;
+    border-color: #0e584b;
+    background:
+      radial-gradient(ellipse at 86% 34%, #248767 0%, transparent 55%),
+      linear-gradient(120deg, #0b3836 0%, #075746 65%, #0a7258);
+  }
+  .dark .hero-card {
+    border-color: #295b50;
+    background:
+      radial-gradient(ellipse at 85% 40%, #1d6e55, transparent 58%),
+      linear-gradient(120deg, #0e3431, #074739);
+  }
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    opacity: 0.42;
+    mask-image: linear-gradient(90deg, transparent 14%, black 98%);
+    background:
+      repeating-linear-gradient(27deg, #96e5c546 0 1px, transparent 1px 32px),
+      repeating-linear-gradient(153deg, #96e5c546 0 1px, transparent 1px 32px);
+  }
+  .device-render {
+    position: absolute;
+    width: 55%;
+    right: 0;
+    top: 50%;
+    transform: translateY(-49%);
+    filter: drop-shadow(0 11px 9px #05251e48);
+  }
+  .hero-picker {
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    gap: 7px;
+    border-radius: 6px;
+    text-align: left;
+    font-size: clamp(23px, 2vw, 29px);
+    font-weight: 640;
+    letter-spacing: -0.04em;
+    line-height: 1.25;
+  }
+  .hero-picker:hover {
+    color: #b3f8df;
+  }
+  .connection {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 550;
+    letter-spacing: -0.005em;
+    border-radius: 20px;
+    padding: 5px 11px;
+    line-height: 1.4;
+    background: var(--soft);
+    color: var(--secondary);
+  }
+  .connection > span {
+    height: 7px;
+    width: 7px;
+    background: currentColor;
+    border-radius: 50%;
+  }
+  .connection[data-state="online"] {
+    background: var(--mint);
+    color: var(--accent);
+  }
+  .connection[data-state="offline"] {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .hero-card .connection {
+    color: #e6fff6;
+    background: #ffffff16;
+    border: 1px solid #ffffff20;
+  }
+  .hero-card .connection[data-state="online"] > span {
+    background: #57fac0;
+    box-shadow: 0 0 9px #38ffb49c;
+  }
+  .hero-card .connection[data-state="offline"] > span {
+    background: #ff9999;
+  }
+  .metric-card {
+    padding-bottom: 76px;
+  }
+  .metric-title {
+    gap: 10px;
+    font-size: 15px;
+  }
+  .badge-icon {
+    display: inline-grid;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 12px;
+  }
+  .metric-number {
+    font-size: clamp(38px, 3.2vw, 46px);
+    letter-spacing: -0.055em;
+    font-weight: 630;
+    line-height: 1.1;
+    margin: 14px 0 9px;
+    font-variant-numeric: tabular-nums;
+  }
+  .metric-number span {
+    font-weight: 480;
+    font-size: 0.57em;
+    color: var(--muted);
+    vertical-align: 0.17em;
+    letter-spacing: -0.035em;
+    margin-left: -0.13em;
+  }
+  .trend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .trend span:first-child {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-weight: 600;
+  }
+  .chart-area {
+    min-width: 0;
+    min-height: 214px;
+    flex: 1;
+    position: relative;
+    margin: 0 -4px -4px;
+  }
+  .chart-area > .recharts-responsive-container {
+    position: absolute !important;
+    inset: 0;
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 30px;
+    font-weight: 500;
+    font-size: 13px;
+    letter-spacing: -0.01em;
+    color: var(--secondary);
+  }
+  .legend[aria-pressed="false"] {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+  .legend[aria-pressed="false"] span {
+    background: var(--track) !important;
+  }
+  .recharts-wrapper:focus,
+  .recharts-surface:focus {
+    outline: 0;
+  }
+  .recharts-wrapper:focus-visible,
+  .recharts-surface:focus-visible {
+    outline: 2px solid var(--temperature);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  .history-card,
+  .light-card {
+    min-height: 340px;
+  }
+}
